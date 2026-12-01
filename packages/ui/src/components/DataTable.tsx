@@ -70,7 +70,7 @@ export const DataTable: FC<DataTableProps> = ({
             if (rank === 'genus') {
               return null;
             }
-            return <th key={rank}>{rank}</th>;
+            return <th key={rank}>{rank.charAt(0).toUpperCase() + rank.slice(1)}</th>;
           })}
           {showReviewerCount && <th></th>}
           <th style={{ width: 40 }}></th>

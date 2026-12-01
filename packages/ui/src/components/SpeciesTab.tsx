@@ -116,12 +116,24 @@ export const SpeciesTab: FC<SpeciesTabProps> = ({
         style={{
           display: 'flex',
           alignItems: 'center',
-          justifyContent: 'space-between',
           flexWrap: 'wrap',
           gap: 12,
           marginBottom: 20,
         }}
       >
+        <ToggleButtonGroup
+          size="small"
+          exclusive
+          value={view}
+          aria-label="Checklist view"
+          sx={{ mr: '10px', '& .MuiToggleButton-root': { px: 2, py: 0.25 } }}
+          onChange={(_event, nextView: 'table' | 'tree' | null) => {
+            if (nextView !== null) update((current) => ({ ...current, view: nextView }));
+          }}
+        >
+          <ToggleButton value="table">Table</ToggleButton>
+          <ToggleButton value="tree">Tree</ToggleButton>
+        </ToggleButtonGroup>
         <div className="icsl-filter" style={{ marginBottom: 0 }}>
           <label>Filter:</label>
           <input
@@ -138,19 +150,6 @@ export const SpeciesTab: FC<SpeciesTabProps> = ({
             </b>
           </span>
         </div>
-        <ToggleButtonGroup
-          size="small"
-          exclusive
-          value={view}
-          aria-label="Checklist view"
-          sx={{ '& .MuiToggleButton-root': { px: 2, py: 0.25 } }}
-          onChange={(_event, nextView: 'table' | 'tree' | null) => {
-            if (nextView !== null) update((current) => ({ ...current, view: nextView }));
-          }}
-        >
-          <ToggleButton value="table">Table</ToggleButton>
-          <ToggleButton value="tree">Tree</ToggleButton>
-        </ToggleButtonGroup>
       </div>
 
       {filterError && <Alert severity="error">{filterError}</Alert>}
