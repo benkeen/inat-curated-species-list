@@ -40,14 +40,14 @@ export const CheckUnconfirmedSpeciesDialog = ({ open, onClose }: Props) => {
 
   return (
     <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth>
-      <DialogTitle>Check Unconfirmed Species</DialogTitle>
+      <DialogTitle>Check for checklist candidates</DialogTitle>
       <DialogContent>
         {status === 'idle' && (
           <>
             <Typography variant="body2" gutterBottom>
               This will download all species reported on iNaturalist for the configured place and taxon, then
-              cross-reference them against the curated <b>species-data.json</b> to identify species that have not yet
-              been approved by curators.
+              cross-reference them against the curated <b>species-data.json</b> and baseline species list to identify
+              checklist candidates.
             </Typography>
             <Typography variant="body2" sx={{ mt: 1 }}>
               The raw data will be saved to <b>full-region-species-list/</b> inside your backup folder, and an{' '}
@@ -77,7 +77,7 @@ export const CheckUnconfirmedSpeciesDialog = ({ open, onClose }: Props) => {
 
         {status === 'done' && result && (
           <Alert severity="success" sx={{ mt: 1 }}>
-            Complete. Found <b>{result.totalUnconfirmed}</b> unconfirmed species out of <b>{result.totalReported}</b>{' '}
+            Complete. Found <b>{result.totalUnconfirmed}</b> checklist candidates out of <b>{result.totalReported}</b>{' '}
             reported.
           </Alert>
         )}

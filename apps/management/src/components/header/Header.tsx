@@ -15,24 +15,20 @@ import Logout from '@mui/icons-material/Logout';
 import SettingsIcon from '@mui/icons-material/Settings';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
-import { useChecklistLocation } from '@ecophilia/inat-curated-species-list-ui';
 import { useInatDownloadStatus } from '../../hooks/useInatDownloadStatus';
 
 export const Header = () => {
   const [settingsMenuAnchor, setSettingsMenuAnchor] = useState<null | HTMLElement>(null);
   const [managementMenuAnchor, setManagementMenuAnchor] = useState<null | HTMLElement>(null);
   const location = useLocation();
-  // Checklist state uses replaceState, which does not update React Router's location.
-  useChecklistLocation();
-  const hash = window.location.hash;
   const checklistSelected = location.pathname === '/' || location.pathname === '/curated-checklist';
   const managementItems = [
-    { label: 'Sync iNat Data', path: '/update-inat-data' },
+    { label: 'Update iNat data', path: '/update-inat-data' },
     { label: 'Curated Species', path: '/curated-species' },
     { label: 'Baseline species', path: '/baseline-species' },
     { label: 'New additions', path: '/new-additions' },
     { label: 'Taxon changes', path: '/taxon-changes' },
-    { label: 'Unconfirmed species', path: '/unconfirmed-species' },
+    { label: 'Checklist candidates', path: '/unconfirmed-species' },
     { label: 'Generate checklist', path: '/management/checklist' },
   ];
   const managementSelected = managementItems.some((item) => item.path === location.pathname);
@@ -60,7 +56,7 @@ export const Header = () => {
           <Box component="nav" aria-label="Main navigation" sx={{ display: 'flex', gap: 1 }}>
             <Button
               component={RouterLink}
-              to={{ pathname: '/', hash }}
+              to="/"
               color="inherit"
               aria-current={checklistSelected ? 'page' : undefined}
               sx={{
@@ -92,7 +88,7 @@ export const Header = () => {
               <MenuItem
                 key={path}
                 component={RouterLink}
-                to={{ pathname: path, hash }}
+                to={path}
                 selected={location.pathname === path}
                 onClick={() => setManagementMenuAnchor(null)}
               >
@@ -121,7 +117,7 @@ export const Header = () => {
           >
             <MenuItem
               component={RouterLink}
-              to={{ pathname: '/settings/main', hash }}
+              to="/settings/main"
               onClick={() => setSettingsMenuAnchor(null)}
               sx={{ fontSize: '0.85rem' }}
             >
@@ -129,7 +125,7 @@ export const Header = () => {
             </MenuItem>
             <MenuItem
               component={RouterLink}
-              to={{ pathname: '/settings/files', hash }}
+              to="/settings/files"
               onClick={() => setSettingsMenuAnchor(null)}
               sx={{ fontSize: '0.85rem' }}
             >
@@ -137,7 +133,7 @@ export const Header = () => {
             </MenuItem>
             <MenuItem
               component={RouterLink}
-              to={{ pathname: '/settings/publish', hash }}
+              to="/settings/publish"
               onClick={() => setSettingsMenuAnchor(null)}
               sx={{ fontSize: '0.85rem' }}
             >
@@ -146,7 +142,7 @@ export const Header = () => {
             <Divider />
             <MenuItem
               component={RouterLink}
-              to={{ pathname: '/accounts', hash }}
+              to="/accounts"
               onClick={() => setSettingsMenuAnchor(null)}
               sx={{ fontSize: '0.85rem' }}
             >

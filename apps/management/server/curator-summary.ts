@@ -67,9 +67,11 @@ export const generateCuratorSummary = (): CuratorSummary => {
     throw new Error('No curators configured in main settings.');
   }
 
-  const rawOmitUsers = settings['omitObservationsByUsers'] as string;
-  const omitUsers = rawOmitUsers
-    .split(',')
+  const rawOmitUsers = settings['omitObservationsByUsers'];
+  const omitUsers = (
+    Array.isArray(rawOmitUsers) ? rawOmitUsers : typeof rawOmitUsers === 'string' ? rawOmitUsers.split(',') : []
+  )
+    .filter((user): user is string => typeof user === 'string')
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);
 

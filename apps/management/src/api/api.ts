@@ -116,10 +116,6 @@ export const updateTaxonChangesSettings = (content: { enabled: boolean }) => {
   });
 };
 
-export const generateCuratedSpecies = () => {
-  return fetch(getApiUrl('generate-curated-species'), { method: 'POST' });
-};
-
 export const getCuratedSpeciesData = () => {
   return fetch(getApiUrl('curated-species'));
 };

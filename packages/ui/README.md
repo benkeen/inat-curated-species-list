@@ -71,6 +71,8 @@ branches (including search-time expansion), pinned taxon, and hidden siblings in
 URL hash's `icsl` parameter. Copy the URL to bookmark the current view. In the
 management app the checklist is the default page; bookmarks from the former
 checklist dialog redirect to it with their state intact.
+Navigating to other management pages does not carry the checklist hash; use
+the browser's Back button or a saved checklist URL to restore the previous view.
 Other hash parameters are preserved. Changes replace the current history entry so
 typing does not flood browser history; loading another hash or navigating Back/Forward
 restores its state. Invalid bookmarks display an error. If a pinned taxon is absent

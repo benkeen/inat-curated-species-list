@@ -11,7 +11,18 @@ This is a complete, self-contained node app to allow users to log in and manage 
 
 The default Checklist page displays the generated checklist. Use the Management
 menu for data management and **Generate checklist** to update the checklist files.
+**Checklist candidates** lists reported species not yet on the curated or baseline
+lists, for curator review.
 Project, backup, and publishing settings remain available in the settings menu.
+
+**Update iNat data** saves observation packets in
+`temp/inat-curated-observation-data/` in the backup folder for the separate
+checklist generation step. Its last successful download is recorded in
+`inat-data-log.json` in the backup folder. Track these files in git if their
+history is needed; backup repositories may ignore the `temp/` folder. Test mode
+does not replace the saved packets or update the download record. A full update
+also refreshes `curated-species.json` and the curator review summary; failures
+to refresh either are reported on the update page.
 
 <!-- # React + TypeScript + Vite
 

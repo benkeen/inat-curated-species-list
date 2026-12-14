@@ -11,7 +11,9 @@ type Result = {
   totalObservations: number;
   totalPackets: number;
   completedAt: string;
+  testMode: boolean;
   curatorPatch?: { taxaCount: number; totalIdents: number } | { error: string };
+  curatedSpecies?: { count: number } | { error: string };
 };
 
 type LastRun = {
@@ -29,19 +31,32 @@ export const useUpdateInaturalistData = () => {
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [lastRun, setLastRun] = useState<LastRun | null>(null);
-
-  useEffect(() => {
-    // Load last persisted run from disk
-    fetch(getApiUrl('inat-data-log'))
-      .then((r) => r.json())
-      .then((data) => data && setLastRun(data))
-      .catch(() => {});
-  }, []);
+  const [lastRunError, setLastRunError] = useState<string | null>(null);
 
   // Connect to the server-side state stream on mount. The server sends the current state
   // immediately, so navigating away and back (or logging out and in) will restore the
   // correct UI state without interrupting the download.
   useEffect(() => {
+    let active = true;
+    let requestId = 0;
+    const refreshLastRun = async () => {
+      const currentRequest = ++requestId;
+      try {
+        const response = await fetch(getApiUrl('inat-data-log'));
+        if (!response.ok) throw new Error(`Server returned ${response.status}`);
+        const data: LastRun | null = await response.json();
+        if (active && currentRequest === requestId) {
+          setLastRun(data);
+          setLastRunError(null);
+        }
+      } catch (e) {
+        if (active && currentRequest === requestId) {
+          setLastRunError(`Could not load the last download: ${e instanceof Error ? e.message : String(e)}`);
+        }
+      }
+    };
+
+    void refreshLastRun();
     const es = new EventSource(getApiUrl('inat-download-progress'));
 
     es.onmessage = (event) => {
@@ -54,18 +69,16 @@ export const useUpdateInaturalistData = () => {
 
       // When a download completes, refresh the persisted last-run panel
       if (data.status === 'done' && data.result) {
-        setLastRun({
-          lastRun: data.result.completedAt,
-          totalObservations: data.result.totalObservations,
-          totalPackets: data.result.totalPackets,
-          success: true,
-        });
+        void refreshLastRun();
       }
     };
 
     es.onerror = () => es.close();
 
-    return () => es.close();
+    return () => {
+      active = false;
+      es.close();
+    };
   }, []);
 
   const startSync = async (testMode = false) => {
@@ -74,5 +87,5 @@ export const useUpdateInaturalistData = () => {
     // State updates arrive via the SSE connection opened in useEffect above
   };
 
-  return { status, startedAt, progress, result, error, lastRun, startSync };
+  return { status, startedAt, progress, result, error, lastRun, lastRunError, startSync };
 };

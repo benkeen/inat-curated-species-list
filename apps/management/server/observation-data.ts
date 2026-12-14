@@ -4,6 +4,7 @@ import qs from 'query-string';
 import { getBackupSettings } from './backup-settings.js';
 import { getMainSettings } from './project-settings.js';
 import { clearLog, log } from './inat-download-logger.js';
+import { writeInatDataLog } from './inat-data-log.js';
 import type { DownloadProgress } from './inat-download-state.js';
 
 const INAT_REQUEST_RESULTS_PER_PAGE = 200;
@@ -119,52 +120,6 @@ export const logPacket = (packetNum: number, content: unknown): string => {
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
-type InatDataLogEntry = {
-  lastRun: string;
-  totalObservations: number;
-  totalPackets: number;
-  durationSeconds: number;
-  success: boolean;
-  error?: string;
-};
-
-export const writeInatDataLog = ({
-  totalObservations,
-  totalPackets,
-  completedAt,
-  durationSeconds,
-  success,
-  error,
-}: {
-  totalObservations: number;
-  totalPackets: number;
-  completedAt: string;
-  durationSeconds: number;
-  success: boolean;
-  error?: string;
-}): void => {
-  const { backupSettings } = getBackupSettings();
-  const logFile = `${backupSettings!.backupFolder}/inat-data-log.json`;
-  const data: InatDataLogEntry = {
-    lastRun: completedAt,
-    totalObservations,
-    totalPackets,
-    durationSeconds,
-    success,
-    ...(error ? { error } : {}),
-  };
-  fs.writeFileSync(logFile, JSON.stringify(data, null, '  '), 'utf-8');
-};
-
-export const getInatDataLog = (): InatDataLogEntry | null => {
-  const { backupSettings } = getBackupSettings();
-  const logFile = `${backupSettings!.backupFolder}/logs/inat-curated-observations-download.json`;
-  if (!fs.existsSync(logFile)) {
-    return null;
-  }
-  return JSON.parse(fs.readFileSync(logFile, { encoding: 'utf-8' })) as InatDataLogEntry;
-};
-
 type MainSettings = {
   placeId?: string | number;
   taxonId?: string | number;
@@ -174,7 +129,7 @@ type MainSettings = {
 export const startInatDataDownload = async (
   onProgress: (progress: DownloadProgress) => void,
   { maxPackets = null }: { maxPackets?: number | null } = {},
-): Promise<{ totalObservations: number; totalPackets: number; completedAt: string }> => {
+): Promise<{ totalObservations: number; totalPackets: number; completedAt: string; testMode: boolean }> => {
   const { exists, backupSettings } = getBackupSettings();
   if (!exists) {
     throw new Error('Backup settings not configured.');
@@ -273,10 +228,10 @@ export const startInatDataDownload = async (
   const durationSeconds = Math.round((Date.now() - startTime) / 1000);
   log('info', `Download complete at ${completedAt}. Duration: ${durationSeconds}s.`);
   if (!maxPackets) {
-    writeInatDataLog({
+    writeInatDataLog(backupFolder, {
       totalObservations: totalResults,
       totalPackets: numRequests,
-      completedAt,
+      lastRun: completedAt,
       durationSeconds,
       success: true,
     });
@@ -284,5 +239,5 @@ export const startInatDataDownload = async (
     log('info', 'TEST MODE: skipping inat-data-log.json update.');
   }
 
-  return { totalObservations: totalResults, totalPackets: numRequests, completedAt };
+  return { totalObservations: totalResults, totalPackets: numRequests, completedAt, testMode: Boolean(maxPackets) };
 };

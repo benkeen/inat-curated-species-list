@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import { Link as RouterLink, useLocation } from 'react-router-dom';
+import { Link as RouterLink } from 'react-router-dom';
 import { CuratedSpeciesTable } from '@ecophilia/inat-curated-species-list-ui';
 import { Spinner } from '../loading/spinner';
 import { Styles } from './Styles';
@@ -11,7 +11,6 @@ import { useChecklistData } from './hooks/useChecklistData';
 export const ChecklistView = () => {
   const { isLoading, error, speciesData, newAdditionsData, taxonChangesData, settings, newAdditionsEnabled, loadData } =
     useChecklistData();
-  const { hash } = useLocation();
 
   useEffect(() => {
     loadData();
@@ -24,7 +23,7 @@ export const ChecklistView = () => {
       <Alert
         severity="info"
         action={
-          <Button component={RouterLink} to={{ pathname: '/management/checklist', hash }} color="inherit" size="small">
+          <Button component={RouterLink} to="/management/checklist" color="inherit" size="small">
             Generate checklist
           </Button>
         }

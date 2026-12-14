@@ -11,13 +11,14 @@ import {
   updateTaxonChangesSettings,
 } from './project-settings.js';
 import { getBaselineSpecies, updateBaselineSpecies, appendBaselineSpecies } from './baseline-species.js';
-import { startInatDataDownload, getInatDataLog } from './observation-data.js';
-import { log } from './inat-download-logger.js';
+import { startInatDataDownload } from './observation-data.js';
+import { getInatDataLog } from './inat-data-log.js';
 import { getDownloadState, setDownloadState, subscribeToDownload } from './inat-download-state.js';
 import { generateCuratorSummary, getCuratorReviewCount } from './curator-summary.js';
 import { generateChecklistFiles, getIsGenerating } from './generate-checklist.js';
 import { getQueuedChanges } from './queued-changes.js';
 import { generateCuratedSpecies, getCuratedSpecies } from './curated-species.js';
+import { refreshInatData } from './refresh-inat-data.js';
 import {
   startUnconfirmedSpeciesCheck,
   getUnconfirmedSpecies,
@@ -84,7 +85,11 @@ app.post('/baseline-species/append', (req: Request, res: Response) => {
 app.post('/species-counts', (_req: Request, _res: Response) => {});
 
 app.get('/inat-data-log', (_req: Request, res: Response) => {
-  const data = getInatDataLog();
+  const { backupSettings } = getBackupSettings();
+  if (!backupSettings) {
+    return res.status(500).json({ error: 'Backup settings not configured.' });
+  }
+  const data = getInatDataLog(backupSettings.backupFolder);
   res.setHeader('Content-Type', 'application/json');
   res.end(JSON.stringify(data));
 });
@@ -110,22 +115,8 @@ app.post('/start-inat-download', (req: Request, res: Response) => {
   // Run without awaiting so the request returns immediately
   startInatDataDownload((progress) => setDownloadState({ status: 'running', progress }), { maxPackets })
     .then((result) => {
-      setDownloadState({ status: 'done', result, progress: null });
-      // Regenerate the curator review summary from the freshly-downloaded temp/inat-curated-observation-data
-      if (!maxPackets) {
-        let curatorPatch: { taxaCount: number; totalIdents: number } | { error: string };
-        try {
-          const summary = generateCuratorSummary();
-          const taxaCount = Object.keys(summary.counts).length;
-          const totalIdents = Object.values(summary.counts).reduce((a, b) => a + b, 0);
-          log('info', `[curator-summary] Generated: ${taxaCount} taxa, ${totalIdents} total curator identifications.`);
-          curatorPatch = { taxaCount, totalIdents };
-        } catch (e) {
-          log('error', `[curator-summary] Failed: ${(e as Error).message}`);
-          curatorPatch = { error: (e as Error).message };
-        }
-        setDownloadState({ result: { ...result, curatorPatch } });
-      }
+      const refreshed = refreshInatData(result.testMode);
+      setDownloadState({ status: 'done', result: { ...result, ...refreshed }, progress: null });
     })
     .catch((e: Error) => setDownloadState({ status: 'error', error: e.message, progress: null }));
 

@@ -173,11 +173,11 @@ export const UnconfirmedSpecies = () => {
     <>
       <div style={{ flex: '0 0 auto' }}>
         <h2 style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          Unconfirmed Species
+          Checklist candidates
           {data && data.totalUnconfirmed > 0 && <Chip label={data.totalUnconfirmed} size="small" />}
           <Box sx={{ ml: 'auto' }}>
             <Button variant="outlined" size="small" onClick={() => setDialogOpen(true)}>
-              Check Unconfirmed Species
+              Check for candidates
             </Button>
           </Box>
         </h2>
@@ -185,7 +185,7 @@ export const UnconfirmedSpecies = () => {
           <Tabs
             value={currentTab}
             onChange={(_, newValue) => setCurrentTab(newValue)}
-            aria-label="unconfirmed species tabs"
+            aria-label="checklist candidates tabs"
           >
             <Tab label="Species" />
             <Tab label="Notes" />
@@ -200,7 +200,7 @@ export const UnconfirmedSpecies = () => {
 
         {!isLoading && !error && fileExists === false && (
           <Alert severity="info">
-            Unconfirmed species haven't been checked yet. Click <b>Check Unconfirmed Species</b> to run the check.
+            Checklist candidates haven't been checked yet. Click <b>Check for candidates</b> to run the check.
           </Alert>
         )}
 
@@ -265,7 +265,7 @@ export const UnconfirmedSpecies = () => {
           This page lists species that have been reported on iNaturalist within the configured place and taxon, but
           don't have a confirmed observation by a curator, nor a record in the baseline species list. These are
           candidates to be added to the curated checklist, but require curator review. Use the button above to check for
-          unconfirmed species, which will download all reported species from iNaturalist and cross-reference them
+          checklist candidates, which will download all reported species from iNaturalist and cross-reference them
           against the curated list.
         </div>
       </Box>

@@ -69,8 +69,13 @@ export const generateCuratedSpecies = (): CuratedSpeciesFile => {
     throw new Error('Backup settings not configured.');
   }
 
-  const settings = getMainSettings();
+  return generateCuratedSpeciesFromBackup(backupSettings.backupFolder, getMainSettings());
+};
 
+export const generateCuratedSpeciesFromBackup = (
+  backupFolder: string,
+  settings: Record<string, unknown>,
+): CuratedSpeciesFile => {
   const rawCurators = settings['curators'] as string | string[] | undefined;
   const curatorList: string[] = Array.isArray(rawCurators)
     ? rawCurators
@@ -85,13 +90,15 @@ export const generateCuratedSpecies = (): CuratedSpeciesFile => {
     throw new Error('No curators configured in main settings.');
   }
 
-  const rawOmitUsers = settings['omitObservationsByUsers'] as string;
-  const omitUsers = rawOmitUsers
-    .split(',')
+  const rawOmitUsers = settings['omitObservationsByUsers'];
+  const omitUsers = (
+    Array.isArray(rawOmitUsers) ? rawOmitUsers : typeof rawOmitUsers === 'string' ? rawOmitUsers.split(',') : []
+  )
+    .filter((user): user is string => typeof user === 'string')
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);
 
-  const rawDataFolder = path.join(backupSettings.backupFolder, 'temp', 'inat-curated-observation-data');
+  const rawDataFolder = path.join(backupFolder, 'temp', 'inat-curated-observation-data');
   if (!fs.existsSync(rawDataFolder)) {
     throw new Error(`Raw iNat data folder not found at: ${rawDataFolder}. Run the iNat download first.`);
   }
@@ -144,7 +151,7 @@ export const generateCuratedSpecies = (): CuratedSpeciesFile => {
   };
 
   fs.writeFileSync(
-    path.join(backupSettings.backupFolder, OUTPUT_FILENAME),
+    path.join(backupFolder, OUTPUT_FILENAME),
     JSON.stringify(result, null, '\t'),
     'utf-8',
   );
