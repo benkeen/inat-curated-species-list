@@ -3,6 +3,11 @@ body {
   font-size: 15px;
   font-family: Georgia, 'Times New Roman', Times, serif;
 }
+@media (width < 600px) {
+  body {
+    padding: 20px 16px;
+  }
+}
 table td {
   padding-right: 10px;
 }

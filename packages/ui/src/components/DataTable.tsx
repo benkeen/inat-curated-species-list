@@ -3,6 +3,7 @@ import { firstBy } from 'thenby';
 import { CuratedSpeciesData, CuratedSpeciesArrayItem, Taxon } from '@ecophilia/inat-curated-species-list-common';
 import { constants } from '@ecophilia/inat-curated-species-list-common';
 import { ViewIcon } from './ViewIcon';
+import Box from '@mui/material/Box';
 
 const { INAT_OBSERVATIONS_URL } = constants;
 
@@ -62,55 +63,71 @@ export const DataTable: FC<DataTableProps> = ({
   }
 
   return (
-    <table className="icsl-table" cellSpacing={0} cellPadding={2}>
-      <thead>
-        <tr key="header">
-          {showRowNumbers && <th></th>}
-          {taxonCols.map((rank) => {
-            if (rank === 'genus') {
-              return null;
-            }
-            return <th key={rank}>{rank.charAt(0).toUpperCase() + rank.slice(1)}</th>;
-          })}
-          {showReviewerCount && <th></th>}
-          <th style={{ width: 40 }}></th>
-        </tr>
-      </thead>
-      <tbody>
-        {sortedData.map((row, index) => (
-          <tr key={row.taxonId}>
-            {showRowNumbers && (
-              <td>
-                <b>{index + 1}</b>
-              </td>
-            )}
-            {taxonCols.map((currentRank) => {
-              if (currentRank === 'genus') {
+    <Box sx={{ maxWidth: '100%', overflowX: 'auto' }}>
+      <Box
+        component="table"
+        className="icsl-table"
+        cellSpacing={0}
+        cellPadding={2}
+        sx={{
+          '@media (width < 1000px)': { '& .icsl-rank-tribe': { display: 'none' } },
+          '@media (width < 800px)': { '& .icsl-rank-subfamily': { display: 'none' } },
+          '@media (max-width: 680px)': { '& .icsl-rank-superfamily': { display: 'none' } },
+        }}
+      >
+        <thead>
+          <tr key="header">
+            {showRowNumbers && <th></th>}
+            {taxonCols.map((rank) => {
+              if (rank === 'genus') {
                 return null;
               }
-
-              const className = currentRank === 'species' ? 'icsl-species-name' : '';
-
               return (
-                <td key={`${row.taxonId}-${currentRank}`} className={className}>
-                  {row.data[currentRank] ? row.data[currentRank] : ''}
-                </td>
+                <th key={rank} className={`icsl-rank-${rank}`}>
+                  {rank.charAt(0).toUpperCase() + rank.slice(1)}
+                </th>
               );
             })}
-            {showReviewerCount && <td>({row.count})</td>}
-            <td style={{ display: 'flex' }}>
-              <a
-                href={`${INAT_OBSERVATIONS_URL}?ident_user_id=${curatorUsernames.join(',')}&place_id=${placeId}&taxon_id=${row.taxonId}&verifiable=any`}
-                target="_blank"
-                rel="noreferrer"
-                className="icsl-view-link"
-              >
-                <ViewIcon />
-              </a>
-            </td>
+            {showReviewerCount && <th></th>}
+            <th style={{ width: 40 }}></th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {sortedData.map((row, index) => (
+            <tr key={row.taxonId}>
+              {showRowNumbers && (
+                <td>
+                  <b>{index + 1}</b>
+                </td>
+              )}
+              {taxonCols.map((currentRank) => {
+                if (currentRank === 'genus') {
+                  return null;
+                }
+
+                const className = `icsl-rank-${currentRank}${currentRank === 'species' ? ' icsl-species-name' : ''}`;
+
+                return (
+                  <td key={`${row.taxonId}-${currentRank}`} className={className}>
+                    {row.data[currentRank] ? row.data[currentRank] : ''}
+                  </td>
+                );
+              })}
+              {showReviewerCount && <td>({row.count})</td>}
+              <td style={{ display: 'flex' }}>
+                <a
+                  href={`${INAT_OBSERVATIONS_URL}?ident_user_id=${curatorUsernames.join(',')}&place_id=${placeId}&taxon_id=${row.taxonId}&verifiable=any`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="icsl-view-link"
+                >
+                  <ViewIcon />
+                </a>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </Box>
+    </Box>
   );
 };

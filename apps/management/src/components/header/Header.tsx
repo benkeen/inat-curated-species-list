@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import AppBar from '@mui/material/AppBar';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
 import Divider from '@mui/material/Divider';
 import IconButton from '@mui/material/IconButton';
@@ -12,11 +13,29 @@ import Typography from '@mui/material/Typography';
 import AccountCircle from '@mui/icons-material/AccountCircle';
 import Logout from '@mui/icons-material/Logout';
 import SettingsIcon from '@mui/icons-material/Settings';
-import { Link as RouterLink } from 'react-router-dom';
+import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
+import { Link as RouterLink, useLocation } from 'react-router-dom';
+import { useChecklistLocation } from '@ecophilia/inat-curated-species-list-ui';
 import { useInatDownloadStatus } from '../../hooks/useInatDownloadStatus';
 
 export const Header = () => {
   const [settingsMenuAnchor, setSettingsMenuAnchor] = useState<null | HTMLElement>(null);
+  const [managementMenuAnchor, setManagementMenuAnchor] = useState<null | HTMLElement>(null);
+  const location = useLocation();
+  // Checklist state uses replaceState, which does not update React Router's location.
+  useChecklistLocation();
+  const hash = window.location.hash;
+  const checklistSelected = location.pathname === '/' || location.pathname === '/curated-checklist';
+  const managementItems = [
+    { label: 'Sync iNat Data', path: '/update-inat-data' },
+    { label: 'Curated Species', path: '/curated-species' },
+    { label: 'Baseline species', path: '/baseline-species' },
+    { label: 'New additions', path: '/new-additions' },
+    { label: 'Taxon changes', path: '/taxon-changes' },
+    { label: 'Unconfirmed species', path: '/unconfirmed-species' },
+    { label: 'Generate checklist', path: '/management/checklist' },
+  ];
+  const managementSelected = managementItems.some((item) => item.path === location.pathname);
   const { status: downloadStatus, startedAt, progress } = useInatDownloadStatus();
 
   const downloadTooltip = (() => {
@@ -33,12 +52,54 @@ export const Header = () => {
 
   return (
     <>
-      <AppBar position="fixed" elevation={0}>
-        <Toolbar>
-          <Typography variant="h6" sx={{ my: 2 }}>
+      <AppBar position="sticky" elevation={0}>
+        <Toolbar sx={{ flexWrap: 'wrap', gap: 1 }}>
+          <Typography variant="h6" sx={{ my: 2, mr: 2 }}>
             Curated Checklist Manager
-          </Typography>{' '}
-          <Divider />
+          </Typography>
+          <Box component="nav" aria-label="Main navigation" sx={{ display: 'flex', gap: 1 }}>
+            <Button
+              component={RouterLink}
+              to={{ pathname: '/', hash }}
+              color="inherit"
+              aria-current={checklistSelected ? 'page' : undefined}
+              sx={{
+                bgcolor: checklistSelected ? 'rgba(255,255,255,0.2)' : 'transparent',
+                '&:link, &:visited': { color: 'inherit' },
+              }}
+            >
+              Checklist
+            </Button>
+            <Button
+              color="inherit"
+              endIcon={<ArrowDropDownIcon />}
+              aria-haspopup="menu"
+              aria-expanded={Boolean(managementMenuAnchor)}
+              aria-controls={managementMenuAnchor ? 'management-menu' : undefined}
+              onClick={(event) => setManagementMenuAnchor(event.currentTarget)}
+              sx={{ bgcolor: managementSelected ? 'rgba(255,255,255,0.2)' : 'transparent' }}
+            >
+              Management
+            </Button>
+          </Box>
+          <Menu
+            id="management-menu"
+            anchorEl={managementMenuAnchor}
+            open={Boolean(managementMenuAnchor)}
+            onClose={() => setManagementMenuAnchor(null)}
+          >
+            {managementItems.map(({ label, path }) => (
+              <MenuItem
+                key={path}
+                component={RouterLink}
+                to={{ pathname: path, hash }}
+                selected={location.pathname === path}
+                onClick={() => setManagementMenuAnchor(null)}
+              >
+                {label}
+              </MenuItem>
+            ))}
+          </Menu>
           <Box sx={{ flexGrow: 1 }} />
           {downloadStatus === 'running' && (
             <Tooltip title={downloadTooltip}>
@@ -60,7 +121,7 @@ export const Header = () => {
           >
             <MenuItem
               component={RouterLink}
-              to="/settings/main"
+              to={{ pathname: '/settings/main', hash }}
               onClick={() => setSettingsMenuAnchor(null)}
               sx={{ fontSize: '0.85rem' }}
             >
@@ -68,7 +129,7 @@ export const Header = () => {
             </MenuItem>
             <MenuItem
               component={RouterLink}
-              to="/settings/files"
+              to={{ pathname: '/settings/files', hash }}
               onClick={() => setSettingsMenuAnchor(null)}
               sx={{ fontSize: '0.85rem' }}
             >
@@ -76,7 +137,7 @@ export const Header = () => {
             </MenuItem>
             <MenuItem
               component={RouterLink}
-              to="/settings/publish"
+              to={{ pathname: '/settings/publish', hash }}
               onClick={() => setSettingsMenuAnchor(null)}
               sx={{ fontSize: '0.85rem' }}
             >
@@ -85,7 +146,7 @@ export const Header = () => {
             <Divider />
             <MenuItem
               component={RouterLink}
-              to="/accounts"
+              to={{ pathname: '/accounts', hash }}
               onClick={() => setSettingsMenuAnchor(null)}
               sx={{ fontSize: '0.85rem' }}
             >

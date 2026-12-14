@@ -9,7 +9,7 @@ export type ChecklistLocationState = {
   version: 1;
   open: boolean;
   tab: number;
-  view: 'table' | 'tree';
+  view: 'table' | 'tree' | 'stats';
   filter: string;
   tree: ChecklistTreeState;
 };
@@ -35,7 +35,7 @@ const isChecklistLocation = (value: unknown): value is ChecklistLocationState =>
     value.version === 1 &&
     typeof value.open === 'boolean' &&
     (value.tab === 0 || value.tab === 1 || value.tab === 2) &&
-    (value.view === 'table' || value.view === 'tree') &&
+    (value.view === 'table' || value.view === 'tree' || value.view === 'stats') &&
     typeof value.filter === 'string' &&
     isStrings(tree.expanded) &&
     isStrings(tree.isolated) &&

@@ -21,7 +21,7 @@ export const Styles = () => (
   background-color: #efefef;
 }
 
-svg.MuiSvgIcon-fontSizeMedium {
+.checklist-view svg.MuiSvgIcon-fontSizeMedium {
   color: #3366cc;
 }
 

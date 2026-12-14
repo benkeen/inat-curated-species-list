@@ -2,8 +2,12 @@
 
 This package contains the UI components for the inat-curated-species-list script.
 
-The checklist's Species tab offers Table and Tree views. The filter applies to both;
-the Tree view shows a left-to-right hierarchy with independently expandable taxonomic
+The checklist's Species tab offers Table, Tree, and Stats views. The filter applies to all three;
+the Table hides the tribe column below 1000px, the subfamily column below 800px,
+and the superfamily column at 680px or narrower.
+Other table columns remain available, with horizontal scrolling if necessary. The
+last-generated date is hidden below 600px.
+The Tree view shows a left-to-right hierarchy with independently expandable taxonomic
 groups and species counts. Scroll to explore larger trees. Missing ranks are grouped
 under a gray em dash. Species options menus include **View on iNaturalist**, opening
 their curated observations in a new tab; species labels themselves are not links.
@@ -28,6 +32,22 @@ Filtering reveals the ancestors of matching ranks or species and highlights matc
 without opening all descendants of a matching group. Clearing the filter restores
 the branches opened before searching.
 
+Stats summarizes the filtered species and classified taxonomic groups. A rank selector
+controls only the species-by-group chart. The taxonomic composition pie starts at
+the first available rank and lets users select a slice or its legend entry to drill
+down through each configured rank to a two-column species list, whose links open
+iNaturalist taxon pages in a new tab; breadcrumbs navigate back. Species link
+colour and the green chart bars default to the same green and can be overridden on
+a parent element using the CSS custom property `--icsl-species-link-color`. The checklist filter applies to the
+pie, and an unavailable selected branch falls back
+to its nearest visible ancestor. Missing ranks are shown as unclassified in these
+charts, but excluded from group totals. The pie uses a categorical palette; stripes
+help distinguish groups when colours repeat. Species per
+genus is shown when that rank is available. The charts do not use
+curator-identification counts.
+When enabled additions data is available, Stats also shows matching species by
+confirmation year; this does not represent the history of the entire checklist.
+
 `TaxonomyTree` is also exported separately. It accepts expanded `CuratedSpeciesData`,
 the ordered `taxons` ranks, `curatorUsernames`, `placeId`, and an optional
 `showReviewerCount` flag. An optional `rootTaxon` prop supplies the root ID, name,
@@ -46,10 +66,11 @@ open every group in that branch through to species. Hidden siblings remain hidde
 the expansion is bookmarkable and, during filtering, applies to the filtered
 results without changing the unfiltered expansion state.
 
-The shared checklist stores its filter, Table/Tree selection, selected tab, open
+The shared checklist stores its filter, Table/Tree/Stats selection, selected tab, open
 branches (including search-time expansion), pinned taxon, and hidden siblings in the
-URL hash's `icsl` parameter. Copy the URL to bookmark the current view. Management
-also stores whether the checklist modal is open and reopens it when that URL loads.
+URL hash's `icsl` parameter. Copy the URL to bookmark the current view. In the
+management app the checklist is the default page; bookmarks from the former
+checklist dialog redirect to it with their state intact.
 Other hash parameters are preserved. Changes replace the current history entry so
 typing does not flood browser history; loading another hash or navigating Back/Forward
 restores its state. Invalid bookmarks display an error. If a pinned taxon is absent

@@ -6,6 +6,7 @@ import { formatDate } from '../utils/helpers';
 import { CuratedSpeciesDataMinified } from '@ecophilia/inat-curated-species-list-common';
 import { NewAddition, TaxonChangeData } from '@ecophilia/inat-curated-species-list-tools';
 import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
 import { useChecklistLocation } from './hooks/useChecklistLocation';
 
 export interface CuratedSpeciesTableProps {
@@ -68,7 +69,15 @@ export const CuratedSpeciesTable: FC<CuratedSpeciesTableProps> = ({
     const taxonChangesTabClass = tabIndex === 2 ? 'icsl-tab-selected' : '';
 
     return (
-      <div style={{ position: 'relative' }}>
+      <Box
+        sx={{
+          position: 'relative',
+          '@media (width < 600px)': {
+            '& .icsl-last-generated-date': { display: 'none' },
+            '& .icsl-tabs li': { paddingLeft: '8px', paddingRight: '8px' },
+          },
+        }}
+      >
         {showLastGeneratedDate && lastGenerated && (
           <div className="icsl-last-generated-date">
             Last generated: <span>{lastGenerated}</span>
@@ -89,7 +98,7 @@ export const CuratedSpeciesTable: FC<CuratedSpeciesTableProps> = ({
             </li>
           )}
         </ul>
-      </div>
+      </Box>
     );
   };
 
@@ -108,6 +117,8 @@ export const CuratedSpeciesTable: FC<CuratedSpeciesTableProps> = ({
           showRowNumbers={showRowNumbers}
           showReviewerCount={showReviewerCount}
           tabText={tabText.speciesTab}
+          additionsDataUrl={hasNewAdditions ? newAdditionsDataUrl : undefined}
+          initialAdditionsData={hasNewAdditions ? initialNewAdditionsData : undefined}
         />
       </div>
 

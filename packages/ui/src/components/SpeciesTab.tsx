@@ -1,11 +1,13 @@
 import { FC, useEffect, useMemo, useState } from 'react';
 import { DataTable } from './DataTable';
 import { TaxonomyTree } from './TaxonomyTree';
+import { SpeciesStats } from './SpeciesStats';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Alert from '@mui/material/Alert';
 import { useChecklistLocation } from './hooks/useChecklistLocation';
 import { Loader } from './Loader';
+import { NewAddition } from '@ecophilia/inat-curated-species-list-tools';
 import {
   unminifySpeciesData,
   CuratedSpeciesData,
@@ -23,6 +25,8 @@ export interface SpeciesTabProps {
   readonly showRowNumbers?: boolean;
   readonly showReviewerCount?: boolean;
   readonly tabText?: any;
+  readonly additionsDataUrl?: string;
+  readonly initialAdditionsData?: NewAddition[];
 }
 
 export const SpeciesTab: FC<SpeciesTabProps> = ({
@@ -34,6 +38,8 @@ export const SpeciesTab: FC<SpeciesTabProps> = ({
   showRowNumbers,
   showReviewerCount,
   tabText,
+  additionsDataUrl,
+  initialAdditionsData,
 }) => {
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState(false);
@@ -127,12 +133,13 @@ export const SpeciesTab: FC<SpeciesTabProps> = ({
           value={view}
           aria-label="Checklist view"
           sx={{ mr: '10px', '& .MuiToggleButton-root': { px: 2, py: 0.25 } }}
-          onChange={(_event, nextView: 'table' | 'tree' | null) => {
+          onChange={(_event, nextView: 'table' | 'tree' | 'stats' | null) => {
             if (nextView !== null) update((current) => ({ ...current, view: nextView }));
           }}
         >
           <ToggleButton value="table">Table</ToggleButton>
           <ToggleButton value="tree">Tree</ToggleButton>
+          <ToggleButton value="stats">Stats</ToggleButton>
         </ToggleButtonGroup>
         <div className="icsl-filter" style={{ marginBottom: 0 }}>
           <label>Filter:</label>
@@ -163,6 +170,14 @@ export const SpeciesTab: FC<SpeciesTabProps> = ({
           placeId={placeId}
           showRowNumbers={showRowNumbers}
           showReviewerCount={showReviewerCount}
+        />
+      )}
+      {!filterError && view === 'stats' && (
+        <SpeciesStats
+          data={filteredData!}
+          taxons={taxons!}
+          additionsDataUrl={additionsDataUrl}
+          initialAdditionsData={initialAdditionsData}
         />
       )}
       <div style={{ display: view === 'tree' ? 'block' : 'none' }}>

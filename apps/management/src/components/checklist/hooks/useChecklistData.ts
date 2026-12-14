@@ -37,7 +37,7 @@ export const useChecklistData = () => {
       const { settings: mainSettings } = (await settingsResp.json()) as { settings: MainSettings };
 
       if (!mainSettings?.placeId) {
-        setError('Project settings not configured. Please set placeId and curators in Settings → Main.');
+        setError('Project settings not configured. Please set placeId and curators in Settings → Project settings.');
         return;
       }
 

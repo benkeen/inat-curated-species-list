@@ -9,6 +9,10 @@ This is a complete, self-contained node app to allow users to log in and manage 
 - visualize the curated checklist
 - control the "new additions" start date, and visibility/presence of that feature + the Taxon Changes information.
 
+The default Checklist page displays the generated checklist. Use the Management
+menu for data management and **Generate checklist** to update the checklist files.
+Project, backup, and publishing settings remain available in the settings menu.
+
 <!-- # React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.

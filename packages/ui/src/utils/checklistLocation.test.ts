@@ -27,6 +27,11 @@ describe('checklist bookmarks', () => {
     expect(defaultChecklistLocation().tree.expanded).toEqual(['root']);
   });
 
+  test('round-trips the stats view', () => {
+    const state = { ...defaultChecklistLocation(), view: 'stats' as const, filter: 'A' };
+    expect(readChecklistLocation(checklistLocationHash('', state))).toEqual({ state, error: null });
+  });
+
   test('reports invalid, malformed and unsupported bookmarks explicitly', () => {
     for (const value of [
       '{broken',

@@ -1,10 +1,8 @@
-import { Route, Routes, BrowserRouter } from 'react-router';
+import { Route, Routes, BrowserRouter, Navigate, useLocation } from 'react-router';
 import { Provider } from 'react-redux';
 import { PersistGate } from 'redux-persist/integration/react';
 import { Header } from './components/header/Header';
-import { Navigation } from './components/navigation/Navigation';
 import Container from '@mui/material/Container';
-import Grid from '@mui/material/Grid2';
 import * as mainActions from './store/main/main.actions';
 import * as mainSelectors from './store/main/main.selectors';
 import * as C from './constants';
@@ -15,6 +13,7 @@ import { FileSettings } from './components/settings/FileSettings';
 import { MainSettingsPage } from './components/settings/MainSettings';
 import { PublishSettings } from './components/settings/PublishSettings';
 import { Checklist } from './components/checklist/Checklist';
+import { ChecklistView } from './components/checklist/ChecklistView';
 import { NewAdditionsPage } from './components/new-additions/NewAdditionsPage';
 import { UnconfirmedSpecies } from './components/unconfirmed-species/UnconfirmedSpecies';
 import { TaxonChangesPage } from './components/taxon-changes/TaxonChangesPage';
@@ -26,6 +25,11 @@ const checkState = async (store: any) => {
   if (lastAppStateVersion !== C.APP_STATE_VERSION) {
     await store.dispatch(mainActions.purgeState());
   }
+};
+
+const LegacyChecklistRedirect = () => {
+  const { hash, search } = useLocation();
+  return <Navigate to={{ pathname: '/', search, hash }} replace />;
 };
 
 function App() {
@@ -58,27 +62,21 @@ function App() {
         <ThemeProvider theme={theme}>
           <BrowserRouter>
             <Header />
-            <Container maxWidth="lg" style={{ height: '100%' }}>
-              <Grid container spacing={3} paddingTop={10} height="100%">
-                <Grid size={3}>
-                  <Navigation />
-                </Grid>
-                <Grid size="grow" style={{ display: 'flex', flexDirection: 'column', flex: 1, height: '100%' }}>
-                  <Routes>
-                    <Route index path="/" element={<div>(router - login or redirect to curated checklist page)</div>} />
-                    <Route path="baseline-species" element={<BaselineSpecies />} />
-                    <Route path="update-inat-data" element={<UpdateInatData />} />
-                    <Route path="curated-species" element={<CuratedSpecies />} />
-                    <Route path="new-additions" element={<NewAdditionsPage />} />
-                    <Route path="unconfirmed-species" element={<UnconfirmedSpecies />} />
-                    <Route path="taxon-changes" element={<TaxonChangesPage />} />
-                    <Route path="settings/main" element={<MainSettingsPage />} />
-                    <Route path="settings/files" element={<FileSettings />} />
-                    <Route path="settings/publish" element={<PublishSettings />} />
-                    <Route path="curated-checklist" element={<Checklist />} />
-                  </Routes>
-                </Grid>
-              </Grid>
+            <Container component="main" maxWidth="lg" sx={{ py: 3 }}>
+              <Routes>
+                <Route path="/" element={<ChecklistView />} />
+                <Route path="baseline-species" element={<BaselineSpecies />} />
+                <Route path="update-inat-data" element={<UpdateInatData />} />
+                <Route path="curated-species" element={<CuratedSpecies />} />
+                <Route path="new-additions" element={<NewAdditionsPage />} />
+                <Route path="unconfirmed-species" element={<UnconfirmedSpecies />} />
+                <Route path="taxon-changes" element={<TaxonChangesPage />} />
+                <Route path="settings/main" element={<MainSettingsPage />} />
+                <Route path="settings/files" element={<FileSettings />} />
+                <Route path="settings/publish" element={<PublishSettings />} />
+                <Route path="management/checklist" element={<Checklist />} />
+                <Route path="curated-checklist" element={<LegacyChecklistRedirect />} />
+              </Routes>
             </Container>
           </BrowserRouter>
         </ThemeProvider>
