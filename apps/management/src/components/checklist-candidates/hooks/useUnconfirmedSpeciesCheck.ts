@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { getApiUrl, startUnconfirmedSpeciesCheck } from '../../../api/api';
 
 type Progress = {
-  phase: 'downloading' | 'processing';
+  phase: 'downloading' | 'downloadingResearchGrade' | 'processing';
   currentPage: number;
   totalPages: number;
 };

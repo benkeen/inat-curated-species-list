@@ -30,6 +30,9 @@ export const CheckUnconfirmedSpeciesDialog = ({ open, onClose }: Props) => {
     if (progress.phase === 'downloading') {
       return `Downloading page ${progress.currentPage} of ${progress.totalPages}…`;
     }
+    if (progress.phase === 'downloadingResearchGrade') {
+      return `Counting research-grade observations (page ${progress.currentPage} of ${progress.totalPages})…`;
+    }
     return 'Processing downloaded data…';
   };
 
@@ -46,8 +49,8 @@ export const CheckUnconfirmedSpeciesDialog = ({ open, onClose }: Props) => {
           <>
             <Typography variant="body2" gutterBottom>
               This will download all species reported on iNaturalist for the configured place and taxon, then
-              cross-reference them against the curated <b>species-data.json</b> and baseline species list to identify
-              checklist candidates.
+              download research-grade counts separately. It then cross-references the species against the curated{' '}
+              <b>species-data.json</b> and baseline species list to identify checklist candidates.
             </Typography>
             <Typography variant="body2" sx={{ mt: 1 }}>
               The raw data will be saved to <b>full-region-species-list/</b> inside your backup folder, and an{' '}

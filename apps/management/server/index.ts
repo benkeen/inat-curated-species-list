@@ -19,6 +19,7 @@ import { generateChecklistFiles, getIsGenerating } from './generate-checklist.js
 import { getQueuedChanges } from './queued-changes.js';
 import { generateCuratedSpecies, getCuratedSpecies } from './curated-species.js';
 import { refreshInatData } from './refresh-inat-data.js';
+import { appendCandidateNote, getTaxaWithCandidateNotes, readCandidateNotes } from './candidate-notes.js';
 import {
   startUnconfirmedSpeciesCheck,
   getUnconfirmedSpecies,
@@ -282,6 +283,54 @@ app.get('/taxon-changes-settings', (_req: Request, res: Response) => {
 app.post('/taxon-changes-settings', (req: Request, res: Response) => {
   const { success } = updateTaxonChangesSettings(req.body as { enabled: boolean });
   res.json({ success });
+});
+
+app.get('/checklist-candidate-notes', (_req: Request, res: Response) => {
+  const { backupSettings } = getBackupSettings();
+  if (!backupSettings) return res.status(500).json({ error: 'Backup settings not configured.' });
+  try {
+    return res.json({ taxonIds: getTaxaWithCandidateNotes(backupSettings.backupFolder) });
+  } catch (error) {
+    console.error('Failed to read checklist candidate notes:', error);
+    return res.status(500).json({ error: 'Failed to read checklist candidate notes.' });
+  }
+});
+
+app.get('/checklist-candidate-notes/:taxonId', (req: Request, res: Response) => {
+  const { taxonId } = req.params;
+  if (typeof taxonId !== 'string' || !/^[1-9]\d*$/.test(taxonId)) {
+    return res.status(400).json({ error: 'Invalid taxon ID.' });
+  }
+  const { backupSettings } = getBackupSettings();
+  if (!backupSettings) return res.status(500).json({ error: 'Backup settings not configured.' });
+  try {
+    return res.json({ notes: readCandidateNotes(backupSettings.backupFolder)[taxonId] ?? [] });
+  } catch (error) {
+    console.error('Failed to read checklist candidate notes:', error);
+    return res.status(500).json({ error: 'Failed to read checklist candidate notes.' });
+  }
+});
+
+app.post('/checklist-candidate-notes/:taxonId', (req: Request, res: Response) => {
+  const { taxonId } = req.params;
+  const text: unknown = req.body?.text;
+  if (
+    typeof taxonId !== 'string' ||
+    !/^[1-9]\d*$/.test(taxonId) ||
+    typeof text !== 'string' ||
+    !text.trim() ||
+    text.length > 10000
+  ) {
+    return res.status(400).json({ error: 'Enter a note of up to 10,000 characters for a valid taxon.' });
+  }
+  const { backupSettings } = getBackupSettings();
+  if (!backupSettings) return res.status(500).json({ error: 'Backup settings not configured.' });
+  try {
+    return res.json({ notes: appendCandidateNote(backupSettings.backupFolder, taxonId, text) });
+  } catch (error) {
+    console.error('Failed to save checklist candidate note:', error);
+    return res.status(500).json({ error: 'Failed to save checklist candidate note.' });
+  }
 });
 
 // GET /unconfirmed-species — returns the contents of unconfirmed-species.json, or { exists: false } if not yet generated.

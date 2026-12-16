@@ -12,7 +12,13 @@ This is a complete, self-contained node app to allow users to log in and manage 
 The default Checklist page displays the generated checklist. Use the Management
 menu for data management and **Generate checklist** to update the checklist files.
 **Checklist candidates** lists reported species not yet on the curated or baseline
-lists, for curator review.
+lists, for curator review. Its management page is at `/checklist-candidates`;
+existing `/unconfirmed-species` bookmarks redirect there. The generated data
+remains in `unconfirmed-species.json`. Notes added to candidates are stored by taxon ID in
+`checklist-candidate-notes.json` in the backup folder. The notes are independent
+of candidate checks and remain available if a species leaves and later reappears
+on the list. Track this file in git to retain its history; notes do not record an
+author.
 Project, backup, and publishing settings remain available in the settings menu.
 
 **Update iNat data** saves observation packets in

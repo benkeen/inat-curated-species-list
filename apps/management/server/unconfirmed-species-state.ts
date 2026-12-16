@@ -1,5 +1,5 @@
 export type UnconfirmedCheckProgress = {
-  phase: 'downloading' | 'processing';
+  phase: 'downloading' | 'downloadingResearchGrade' | 'processing';
   currentPage: number;
   totalPages: number;
 };

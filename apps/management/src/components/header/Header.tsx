@@ -28,7 +28,7 @@ export const Header = () => {
     { label: 'Baseline species', path: '/baseline-species' },
     { label: 'New additions', path: '/new-additions' },
     { label: 'Taxon changes', path: '/taxon-changes' },
-    { label: 'Checklist candidates', path: '/unconfirmed-species' },
+    { label: 'Checklist candidates', path: '/checklist-candidates' },
     { label: 'Generate checklist', path: '/management/checklist' },
   ];
   const managementSelected = managementItems.some((item) => item.path === location.pathname);

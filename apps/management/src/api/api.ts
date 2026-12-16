@@ -84,6 +84,22 @@ export const getUnconfirmedSpecies = () => {
   return fetch(getApiUrl('unconfirmed-species'));
 };
 
+export const getCandidateNotes = (taxonId: string) => {
+  return fetch(getApiUrl(`checklist-candidate-notes/${encodeURIComponent(taxonId)}`));
+};
+
+export const getTaxaWithCandidateNotes = () => {
+  return fetch(getApiUrl('checklist-candidate-notes'));
+};
+
+export const addCandidateNote = (taxonId: string, text: string) => {
+  return fetch(getApiUrl(`checklist-candidate-notes/${encodeURIComponent(taxonId)}`), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+  });
+};
+
 export const removeUnconfirmedSpecies = (taxonId: string) => {
   return fetch(getApiUrl(`unconfirmed-species/${taxonId}`), { method: 'DELETE' });
 };

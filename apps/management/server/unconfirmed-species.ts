@@ -16,6 +16,7 @@ export type UnconfirmedSpeciesEntry = {
   name: string;
   taxonId: string;
   count: number;
+  researchGradeCount?: number;
 };
 
 export type UnconfirmedSpeciesData = {
@@ -41,7 +42,12 @@ type InatSpeciesCountResponse = {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const fetchPage = async (placeId: number, taxonId: number, page: number): Promise<InatSpeciesCountResponse> => {
+const fetchPage = async (
+  placeId: number,
+  taxonId: number,
+  page: number,
+  researchGradeOnly = false,
+): Promise<InatSpeciesCountResponse> => {
   const params = new URLSearchParams({
     verifiable: 'true',
     spam: 'false',
@@ -52,6 +58,9 @@ const fetchPage = async (placeId: number, taxonId: number, page: number): Promis
     page: String(page),
     fields: '(taxon:(id:!t,name:!t))',
   });
+  if (researchGradeOnly) {
+    params.set('quality_grade', 'research');
+  }
   const url = `${INAT_API_URL}?${params.toString()}`;
   const resp = await fetch(url);
   if (!resp.ok) {
@@ -83,38 +92,44 @@ export const startUnconfirmedSpeciesCheck = async (
   }
   fs.mkdirSync(rawFolder, { recursive: true });
 
-  // Fetch first page to determine total
-  const firstPage = await fetchPage(placeId, taxonId, 1);
-  const totalResults = firstPage.total_results;
-  const totalPages = Math.max(1, Math.ceil(totalResults / PER_PAGE));
+  const downloadSpeciesCounts = async (researchGradeOnly: boolean) => {
+    const phase = researchGradeOnly ? 'downloadingResearchGrade' : 'downloading';
+    const filenamePrefix = researchGradeOnly ? 'research-grade-page' : 'page';
+    const firstPage = await fetchPage(placeId, taxonId, 1, researchGradeOnly);
+    const totalPages = Math.max(1, Math.ceil(firstPage.total_results / PER_PAGE));
+    fs.writeFileSync(
+      path.join(rawFolder, `${filenamePrefix}-1.json`),
+      JSON.stringify(firstPage),
+      'utf-8',
+    );
+    onProgress({ phase, currentPage: 1, totalPages });
 
-  fs.writeFileSync(path.join(rawFolder, 'page-1.json'), JSON.stringify(firstPage), 'utf-8');
+    for (let page = 2; page <= totalPages; page++) {
+      await sleep(REQUEST_DELAY_MS);
+      const pageData = await fetchPage(placeId, taxonId, page, researchGradeOnly);
+      fs.writeFileSync(
+        path.join(rawFolder, `${filenamePrefix}-${page}.json`),
+        JSON.stringify(pageData),
+        'utf-8',
+      );
+      onProgress({ phase, currentPage: page, totalPages });
+    }
 
-  onProgress({ phase: 'downloading', currentPage: 1, totalPages });
-
-  // Fetch remaining pages
-  for (let page = 2; page <= totalPages; page++) {
-    await sleep(REQUEST_DELAY_MS);
-    const pageData = await fetchPage(placeId, taxonId, page);
-    fs.writeFileSync(path.join(rawFolder, `page-${page}.json`), JSON.stringify(pageData), 'utf-8');
-    onProgress({ phase: 'downloading', currentPage: page, totalPages });
-  }
-
-  // Processing phase
-  onProgress({ phase: 'processing', currentPage: totalPages, totalPages });
-
-  // Aggregate all species from raw files
-  const allSpecies = new Map<string, { name: string; count: number }>();
-  for (let page = 1; page <= totalPages; page++) {
-    const raw = fs.readFileSync(path.join(rawFolder, `page-${page}.json`), 'utf-8');
-    const pageData = JSON.parse(raw) as InatSpeciesCountResponse;
-    for (const entry of pageData.results) {
-      const id = String(entry.taxon.id);
-      if (!allSpecies.has(id)) {
-        allSpecies.set(id, { name: entry.taxon.name, count: entry.count });
+    const speciesCounts = new Map<string, InatSpeciesCountResult>();
+    for (let page = 1; page <= totalPages; page++) {
+      const raw = fs.readFileSync(path.join(rawFolder, `${filenamePrefix}-${page}.json`), 'utf-8');
+      const pageData = JSON.parse(raw) as InatSpeciesCountResponse;
+      for (const entry of pageData.results) {
+        speciesCounts.set(String(entry.taxon.id), entry);
       }
     }
-  }
+    return { totalResults: firstPage.total_results, speciesCounts };
+  };
+
+  const { speciesCounts: allSpecies } = await downloadSpeciesCounts(false);
+  await sleep(REQUEST_DELAY_MS);
+  const { speciesCounts: researchGradeSpecies } = await downloadSpeciesCounts(true);
+  onProgress({ phase: 'processing', currentPage: 1, totalPages: 1 });
 
   // Load species-data.json to get confirmed taxon IDs
   const speciesDataFile = path.join(backupFolder, 'species-data.json');
@@ -137,9 +152,14 @@ export const startUnconfirmedSpeciesCheck = async (
 
   // Find unconfirmed species and sort by count descending
   const unconfirmedSpecies: UnconfirmedSpeciesEntry[] = [];
-  for (const [taxonId, { name, count }] of allSpecies) {
+  for (const [taxonId, { taxon: { name }, count }] of allSpecies) {
     if (!confirmedIds.has(taxonId)) {
-      unconfirmedSpecies.push({ name, taxonId, count });
+      unconfirmedSpecies.push({
+        name,
+        taxonId,
+        count,
+        researchGradeCount: researchGradeSpecies.get(taxonId)?.count ?? 0,
+      });
     }
   }
   unconfirmedSpecies.sort((a, b) => b.count - a.count);

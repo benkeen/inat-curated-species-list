@@ -23,7 +23,7 @@ export const CuratedSpecies = () => {
   }, [status, loadData]);
 
   return (
-    <Box sx={{ p: 2 }}>
+    <>
       <h2 style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         Curated Species
         {fileData && fileData.data.length > 0 && <Chip label={fileData.data.length} size="small" />}
@@ -56,6 +56,6 @@ export const CuratedSpecies = () => {
           <CuratedSpeciesTable data={fileData.data} />
         </Box>
       )}
-    </Box>
+    </>
   );
 };
