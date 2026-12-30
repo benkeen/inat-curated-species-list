@@ -21,6 +21,15 @@ on the list. Track this file in git to retain its history; notes do not record a
 author.
 Project, backup, and publishing settings remain available in the settings menu.
 
+## Accounts and hosting
+
+Admins can create, disable, and edit accounts; both admins and users can use the management features. Passwords are stored as Argon2id hashes in `server/generated/accounts.json`, which is excluded from git. Create the first admin once on the server with `pnpm --filter management-app create-admin`; there is no public signup.
+
+Accounts use email addresses to sign in. Existing username-based accounts can still sign in using their previous username in the email field until an admin updates them to an email address on the Accounts page.
+New accounts, including the first administrator, require a first and last name. Existing accounts without names remain usable; an admin can add their names on the Accounts page.
+
+Host the app on one persistent Node server with writable storage. Serve the UI over HTTPS and route same-origin `/api/*` requests to the management API. Keep the account file on persistent storage (set `ACCOUNTS_FILE` to a persistent path if deployments replace the app directory). When running behind a trusted HTTPS reverse proxy, set `NODE_ENV=production` and `TRUST_PROXY=1`. Sessions are kept in memory, so a server restart signs users out; run one server process.
+
 **Update iNat data** saves observation packets in
 `temp/inat-curated-observation-data/` in the backup folder for the separate
 checklist generation step. Its last successful download is recorded in

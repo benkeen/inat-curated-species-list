@@ -1,7 +1,5 @@
-import { API_PORT } from '../constants';
-
 export const getApiUrl = (path: string) => {
-  return `http://localhost:${API_PORT}/${path}`;
+  return `/api/${path}`;
 };
 
 export const getMainConfig = () => {

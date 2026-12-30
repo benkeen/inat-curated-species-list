@@ -1,4 +1,6 @@
 import { Route, Routes, BrowserRouter, Navigate, useLocation } from 'react-router';
+import { useEffect, useState } from 'react';
+import Alert from '@mui/material/Alert';
 import { Provider } from 'react-redux';
 import { PersistGate } from 'redux-persist/integration/react';
 import { Header } from './components/header/Header';
@@ -16,6 +18,11 @@ import { Checklist } from './components/checklist/Checklist';
 import { ChecklistView } from './components/checklist/ChecklistView';
 import { UnconfirmedSpecies } from './components/checklist-candidates/UnconfirmedSpecies';
 import { CuratedSpecies } from './components/curated-species/CuratedSpecies';
+import { AccountsPage } from './components/accounts/AccountsPage';
+import { LoginPage } from './components/accounts/LoginPage';
+import { Spinner } from './components/loading/spinner';
+import { getApiUrl } from './api/api';
+import type { UserAccount } from './types';
 import store, { persistor } from './store';
 
 const checkState = async (store: any) => {
@@ -36,6 +43,40 @@ const LegacyCandidatesRedirect = () => {
 };
 
 function App() {
+  const [account, setAccount] = useState<UserAccount | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [setupRequired, setSetupRequired] = useState(false);
+  const [authError, setAuthError] = useState('');
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const [meResponse, statusResponse] = await Promise.all([
+          fetch(getApiUrl('auth/me')),
+          fetch(getApiUrl('auth/status')),
+        ]);
+        if (!meResponse.ok || !statusResponse.ok) throw new Error('Unable to connect to the management server.');
+        const [{ account: currentAccount }, status] = await Promise.all([meResponse.json(), statusResponse.json()]);
+        setAccount(currentAccount);
+        setSetupRequired(status.setupRequired);
+      } catch (e) {
+        setAuthError((e as Error).message);
+      } finally {
+        setAuthLoading(false);
+      }
+    })();
+  }, []);
+
+  const logout = async () => {
+    try {
+      const response = await fetch(getApiUrl('auth/logout'), { method: 'POST' });
+      if (!response.ok) throw new Error('Unable to log out. Please try again.');
+      setAccount(null);
+    } catch (e) {
+      setAuthError((e as Error).message);
+    }
+  };
+
   const theme = createTheme({
     typography: {
       fontFamily: 'Trebuchet MS',
@@ -64,21 +105,39 @@ function App() {
       <PersistGate loading={null} persistor={persistor} onBeforeLift={() => checkState(store)}>
         <ThemeProvider theme={theme}>
           <BrowserRouter>
-            <Header />
+            {!authLoading && !authError && account && <Header account={account} onLogout={logout} />}
             <Container component="main" maxWidth="lg" sx={{ py: 3 }}>
-              <Routes>
-                <Route path="/" element={<ChecklistView />} />
-                <Route path="baseline-species" element={<BaselineSpecies />} />
-                <Route path="update-inat-data" element={<UpdateInatData />} />
-                <Route path="curated-species" element={<CuratedSpecies />} />
-                <Route path="checklist-candidates" element={<UnconfirmedSpecies />} />
-                <Route path="unconfirmed-species" element={<LegacyCandidatesRedirect />} />
-                <Route path="settings/main" element={<MainSettingsPage />} />
-                <Route path="settings/files" element={<FileSettings />} />
-                <Route path="settings/publish" element={<PublishSettings />} />
-                <Route path="management/checklist" element={<Checklist />} />
-                <Route path="curated-checklist" element={<LegacyChecklistRedirect />} />
-              </Routes>
+              {authLoading ? (
+                <Spinner />
+              ) : authError ? (
+                <Alert severity="error">{authError}</Alert>
+              ) : !account ? (
+                <LoginPage setupRequired={setupRequired} onLogin={setAccount} />
+              ) : (
+                <Routes>
+                  <Route path="/" element={<ChecklistView />} />
+                  <Route path="baseline-species" element={<BaselineSpecies />} />
+                  <Route path="update-inat-data" element={<UpdateInatData />} />
+                  <Route path="curated-species" element={<CuratedSpecies />} />
+                  <Route path="checklist-candidates" element={<UnconfirmedSpecies />} />
+                  <Route path="unconfirmed-species" element={<LegacyCandidatesRedirect />} />
+                  <Route path="settings/main" element={<MainSettingsPage />} />
+                  <Route path="settings/files" element={<FileSettings />} />
+                  <Route path="settings/publish" element={<PublishSettings />} />
+                  <Route
+                    path="accounts"
+                    element={account.role === 'admin' ? (
+                      <AccountsPage onAccountUpdated={(updated) => {
+                        if (updated.id === account.id) {
+                          setAccount(updated.active && updated.role === account.role ? updated : null);
+                        }
+                      }} />
+                    ) : <Navigate to="/" replace />}
+                  />
+                  <Route path="management/checklist" element={<Checklist />} />
+                  <Route path="curated-checklist" element={<LegacyChecklistRedirect />} />
+                </Routes>
+              )}
             </Container>
           </BrowserRouter>
         </ThemeProvider>

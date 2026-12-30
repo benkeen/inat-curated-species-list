@@ -27,6 +27,16 @@ export type ProjectSettingsData = MainSettings & {
   readonly taxonChangesEnabled: boolean;
 };
 
+export type UserAccount = {
+  readonly id: string;
+  readonly firstName?: string;
+  readonly lastName?: string;
+  readonly email: string;
+  readonly role: 'admin' | 'user';
+  readonly active: boolean;
+  readonly createdAt: string;
+};
+
 export type RegionSpecies = {
   [taxonId: string]: {
     count: number;

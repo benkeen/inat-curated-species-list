@@ -6,6 +6,19 @@ import {
   getMainSettings,
   updateMainSettings,
 } from './project-settings.js';
+import {
+  changeOwnPassword,
+  createAccount,
+  getCurrentAccount,
+  isAccountSetupRequired,
+  listAccounts,
+  login,
+  logout,
+  requireAdmin,
+  requireAuthenticated,
+  setAccountPassword,
+  updateAccount,
+} from './accounts.js';
 import { getBaselineSpecies, updateBaselineSpecies, appendBaselineSpecies } from './baseline-species.js';
 import { startInatDataDownload } from './observation-data.js';
 import { getInatDataLog } from './inat-data-log.js';
@@ -31,11 +44,109 @@ import nocache from 'nocache';
 import bodyParser from 'body-parser';
 
 const app = express();
-const port = 3000;
+const port = Number(process.env.PORT ?? 3000);
 
-app.use(cors());
+app.set('trust proxy', process.env.TRUST_PROXY === '1' ? 1 : false);
+app.use(
+  cors({
+    credentials: true,
+    origin: (origin, callback) => {
+      const isLocalDevelopmentOrigin = /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin ?? '');
+      callback(null, process.env.NODE_ENV !== 'production' && isLocalDevelopmentOrigin);
+    },
+  }),
+);
 app.use(bodyParser.json({ limit: '50mb' }));
 app.use(nocache());
+
+app.use((req: Request, _res: Response, next) => {
+  if (req.url === '/api') {
+    req.url = '/';
+  } else if (req.url.startsWith('/api/')) {
+    req.url = req.url.slice(4);
+  }
+  next();
+});
+
+app.use((req: Request, res: Response, next) => {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+    next();
+    return;
+  }
+  const origin = req.get('origin');
+  const requestOrigin = `${req.protocol}://${req.get('host')}`;
+  const localDevelopmentOrigin = /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin ?? '');
+  if (origin && (origin === requestOrigin || (process.env.NODE_ENV !== 'production' && localDevelopmentOrigin))) {
+    next();
+    return;
+  }
+  res.status(403).json({ error: 'Request origin is not allowed.' });
+});
+
+app.get('/auth/status', (_req: Request, res: Response) => {
+  res.json({ setupRequired: isAccountSetupRequired() });
+});
+
+app.post('/auth/login', async (req: Request, res: Response) => {
+  try {
+    const result = await login(req, res);
+    res.status(result.status).json(result.body);
+  } catch (error) {
+    console.error('Login failed:', error);
+    res.status(500).json({ error: 'Unable to log in right now.' });
+  }
+});
+
+app.post('/auth/logout', logout);
+
+app.get('/auth/me', (req: Request, res: Response) => {
+  res.json({ account: getCurrentAccount(req) ?? null });
+});
+
+app.use(requireAuthenticated);
+
+app.post('/auth/password', async (req: Request, res: Response) => {
+  try {
+    await changeOwnPassword(req, res);
+  } catch (error) {
+    console.error('Password change failed:', error);
+    res.status(500).json({ error: 'Unable to change your password right now.' });
+  }
+});
+
+app.get('/accounts', requireAdmin, (_req: Request, res: Response) => {
+  res.json({ accounts: listAccounts() });
+});
+
+app.post('/accounts', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const result = await createAccount(req.body);
+    res.status(result.status).json(result);
+  } catch (error) {
+    console.error('Account creation failed:', error);
+    res.status(500).json({ error: 'Unable to create account.' });
+  }
+});
+
+app.patch('/accounts/:accountId', requireAdmin, (req: Request, res: Response) => {
+  try {
+    const result = updateAccount(req.params['accountId']!, req.body);
+    res.status(result.status).json(result);
+  } catch (error) {
+    console.error('Account update failed:', error);
+    res.status(500).json({ error: 'Unable to update account.' });
+  }
+});
+
+app.post('/accounts/:accountId/password', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const result = await setAccountPassword(req.params['accountId']!, req.body);
+    res.status(result.status).json(result);
+  } catch (error) {
+    console.error('Account password reset failed:', error);
+    res.status(500).json({ error: 'Unable to reset account password.' });
+  }
+});
 
 app.get('/backup-settings', (_req: Request, res: Response) => {
   const { exists, backupSettings } = getBackupSettings();

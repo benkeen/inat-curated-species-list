@@ -1,12 +1,18 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
+import Alert from '@mui/material/Alert';
 import AppBar from '@mui/material/AppBar';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
 import Divider from '@mui/material/Divider';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
 import IconButton from '@mui/material/IconButton';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
+import TextField from '@mui/material/TextField';
 import Toolbar from '@mui/material/Toolbar';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
@@ -14,12 +20,27 @@ import AccountCircle from '@mui/icons-material/AccountCircle';
 import Logout from '@mui/icons-material/Logout';
 import SettingsIcon from '@mui/icons-material/Settings';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
+import LockResetIcon from '@mui/icons-material/LockReset';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { useInatDownloadStatus } from '../../hooks/useInatDownloadStatus';
+import { getApiUrl } from '../../api/api';
+import type { UserAccount } from '../../types';
 
-export const Header = () => {
+type HeaderProps = {
+  readonly account: UserAccount;
+  readonly onLogout: () => void;
+};
+
+export const Header = ({ account, onLogout }: HeaderProps) => {
   const [settingsMenuAnchor, setSettingsMenuAnchor] = useState<null | HTMLElement>(null);
   const [managementMenuAnchor, setManagementMenuAnchor] = useState<null | HTMLElement>(null);
+  const [passwordOpen, setPasswordOpen] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordError, setPasswordError] = useState('');
+  const [passwordSaved, setPasswordSaved] = useState(false);
+  const [passwordLoading, setPasswordLoading] = useState(false);
   const location = useLocation();
   const checklistSelected = location.pathname === '/' || location.pathname === '/curated-checklist';
   const managementItems = [
@@ -43,6 +64,34 @@ export const Header = () => {
     const etaStr = mins > 0 ? `~${mins}m ${secs}s remaining` : `~${secs}s remaining`;
     return `Active iNat observation download — ${etaStr}`;
   })();
+
+  const submitPasswordChange = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setPasswordError('');
+    setPasswordSaved(false);
+    if (newPassword !== confirmPassword) {
+      setPasswordError('The new passwords do not match.');
+      return;
+    }
+    setPasswordLoading(true);
+    try {
+      const response = await fetch(getApiUrl('auth/password'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error ?? 'Unable to change password.');
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setPasswordSaved(true);
+    } catch (e) {
+      setPasswordError((e as Error).message);
+    } finally {
+      setPasswordLoading(false);
+    }
+  };
 
   return (
     <>
@@ -134,23 +183,74 @@ export const Header = () => {
             >
               Publish Settings
             </MenuItem>
-            <Divider />
-            <MenuItem
-              component={RouterLink}
-              to="/accounts"
-              onClick={() => setSettingsMenuAnchor(null)}
-            >
-              Accounts
-            </MenuItem>
+            {account.role === 'admin' && (
+              <>
+                <Divider />
+                <MenuItem
+                  component={RouterLink}
+                  to="/accounts"
+                  onClick={() => setSettingsMenuAnchor(null)}
+                >
+                  Accounts
+                </MenuItem>
+              </>
+            )}
           </Menu>
-          <IconButton size="large" color="inherit">
+          <IconButton size="large" color="inherit" title={account.email}>
             <AccountCircle />
           </IconButton>
-          <IconButton size="large" aria-label="" color="inherit">
+          <IconButton size="large" aria-label="Change password" color="inherit" onClick={() => setPasswordOpen(true)}>
+            <LockResetIcon />
+          </IconButton>
+          <IconButton size="large" aria-label="Log out" color="inherit" onClick={onLogout}>
             <Logout />
           </IconButton>
         </Toolbar>
       </AppBar>
+      <Dialog open={passwordOpen} onClose={() => setPasswordOpen(false)} maxWidth="xs" fullWidth>
+        <Box component="form" onSubmit={submitPasswordChange}>
+          <DialogTitle>Change password</DialogTitle>
+          <DialogContent>
+            {passwordError && <Alert severity="error" sx={{ mt: 1 }}>{passwordError}</Alert>}
+            {passwordSaved && <Alert severity="success" sx={{ mt: 1 }}>Your password has been changed.</Alert>}
+            <TextField
+              required
+              fullWidth
+              margin="dense"
+              label="Current password"
+              type="password"
+              autoComplete="current-password"
+              value={currentPassword}
+              onChange={(event) => setCurrentPassword(event.target.value)}
+            />
+            <TextField
+              required
+              fullWidth
+              margin="dense"
+              label="New password"
+              type="password"
+              autoComplete="new-password"
+              helperText="At least 8 characters; maximum 1024 UTF-8 bytes"
+              value={newPassword}
+              onChange={(event) => setNewPassword(event.target.value)}
+            />
+            <TextField
+              required
+              fullWidth
+              margin="dense"
+              label="Confirm new password"
+              type="password"
+              autoComplete="new-password"
+              value={confirmPassword}
+              onChange={(event) => setConfirmPassword(event.target.value)}
+            />
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setPasswordOpen(false)}>Close</Button>
+            <Button type="submit" disabled={passwordLoading}>Change password</Button>
+          </DialogActions>
+        </Box>
+      </Dialog>
     </>
   );
 };

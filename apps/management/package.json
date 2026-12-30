@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "server": "tsx ./server/index.ts",
+    "create-admin": "tsx ./server/create-admin.ts",
     "clean": "rm -rf dist"
   },
   "dependencies": {
@@ -17,11 +18,13 @@
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.0",
     "@fontsource/roboto": "^5.2.5",
+    "@inquirer/prompts": "^10.0.3",
     "@mui/icons-material": "^6.4.8",
     "@mui/material": "^6.4.8",
     "@mui/x-data-grid": "^7.28.1",
     "@react-router/dev": "^7.4.0",
     "@tanstack/react-virtual": "^3.13.23",
+    "argon2": "^0.45.3",
     "body-parser": "^1.20.3",
     "cors": "^2.8.5",
     "express": "^4.21.2",

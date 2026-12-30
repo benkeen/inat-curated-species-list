@@ -8,3 +8,4 @@ temp/
 packages/standalone/stats.html
 packages/baselinedata
 example.json
+/apps/management/server/generated/accounts.json
