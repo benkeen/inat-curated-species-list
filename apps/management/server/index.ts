@@ -5,10 +5,6 @@ import { getBackupSettings, updateBackupSettings } from './backup-settings.js';
 import {
   getMainSettings,
   updateMainSettings,
-  getNewAdditionsSettings,
-  updateNewAdditionsSettings,
-  getTaxonChangesSettings,
-  updateTaxonChangesSettings,
 } from './project-settings.js';
 import { getBaselineSpecies, updateBaselineSpecies, appendBaselineSpecies } from './baseline-species.js';
 import { startInatDataDownload } from './observation-data.js';
@@ -204,18 +200,6 @@ app.post('/generate-curator-summary', (_req: Request, res: Response) => {
   }
 });
 
-// GET /new-additions-settings — returns the newAdditions root config from project-settings.json.
-app.get('/new-additions-settings', (_req: Request, res: Response) => {
-  const settings = getNewAdditionsSettings();
-  res.json({ settings });
-});
-
-// POST /new-additions-settings — updates the newAdditions root config in project-settings.json.
-app.post('/new-additions-settings', (req: Request, res: Response) => {
-  const { success } = updateNewAdditionsSettings(req.body as { enabled: boolean });
-  res.json({ success });
-});
-
 // GET /new-additions-data — returns the contents of new-additions-data.json from the backup folder.
 app.get('/new-additions-data', (_req: Request, res: Response) => {
   const { exists, backupSettings } = getBackupSettings();
@@ -271,18 +255,6 @@ app.get('/taxon-changes-data', (_req: Request, res: Response) => {
   } catch (e) {
     res.status(500).json({ error: 'Failed to read taxon-changes-data.json.' });
   }
-});
-
-// GET /taxon-changes-settings — returns the taxonChanges root config from project-settings.json.
-app.get('/taxon-changes-settings', (_req: Request, res: Response) => {
-  const settings = getTaxonChangesSettings();
-  res.json({ settings });
-});
-
-// POST /taxon-changes-settings — updates the taxonChanges root config in project-settings.json.
-app.post('/taxon-changes-settings', (req: Request, res: Response) => {
-  const { success } = updateTaxonChangesSettings(req.body as { enabled: boolean });
-  res.json({ success });
 });
 
 app.get('/checklist-candidate-notes', (_req: Request, res: Response) => {

@@ -1,13 +1,13 @@
 import { useCallback, useState } from 'react';
 import { NewAddition, TaxonChangeData } from '@ecophilia/inat-curated-species-list-tools';
+import type { CuratedSpeciesTableProps } from '@ecophilia/inat-curated-species-list-ui';
 import {
   getMainSettings,
   getSpeciesData,
   getNewAdditionsData,
   getTaxonChangesData,
-  getNewAdditionsSettings,
 } from '../../../api/api';
-import type { MainSettings } from '../../../types';
+import type { ProjectSettingsData } from '../../../types';
 
 type ChecklistSettings = {
   placeId: number;
@@ -17,24 +17,21 @@ type ChecklistSettings = {
 export const useChecklistData = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [speciesData, setSpeciesData] = useState<any>(null);
+  const [speciesData, setSpeciesData] = useState<CuratedSpeciesTableProps['initialSpeciesData'] | null>(null);
   const [newAdditionsData, setNewAdditionsData] = useState<NewAddition[] | null>(null);
   const [taxonChangesData, setTaxonChangesData] = useState<Record<string, TaxonChangeData[]> | null>(null);
   const [settings, setSettings] = useState<ChecklistSettings | null>(null);
   const [newAdditionsEnabled, setNewAdditionsEnabled] = useState(false);
+  const [taxonChangesEnabled, setTaxonChangesEnabled] = useState(false);
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
     setError(null);
 
     try {
-      const [settingsResp, speciesResp, newAdditionsSettingsResp] = await Promise.all([
-        getMainSettings(),
-        getSpeciesData(),
-        getNewAdditionsSettings(),
-      ]);
+      const [settingsResp, speciesResp] = await Promise.all([getMainSettings(), getSpeciesData()]);
 
-      const { settings: mainSettings } = (await settingsResp.json()) as { settings: MainSettings };
+      const { settings: mainSettings } = (await settingsResp.json()) as { settings: ProjectSettingsData };
 
       if (!mainSettings?.placeId) {
         setError('Project settings not configured. Please set placeId and curators in Settings → Project settings.');
@@ -42,7 +39,7 @@ export const useChecklistData = () => {
       }
 
       if (speciesResp.ok) {
-        setSpeciesData(await speciesResp.json());
+        setSpeciesData((await speciesResp.json()) as CuratedSpeciesTableProps['initialSpeciesData']);
       } else {
         setSpeciesData(null);
       }
@@ -56,20 +53,29 @@ export const useChecklistData = () => {
 
       setSettings({ placeId: mainSettings.placeId, curatorUsernames });
 
-      const { settings: naSettings } = await newAdditionsSettingsResp.json();
-      const isNewAdditionsEnabled = naSettings?.enabled ?? false;
-      setNewAdditionsEnabled(isNewAdditionsEnabled);
+      setNewAdditionsEnabled(mainSettings.newAdditionsEnabled);
+      setTaxonChangesEnabled(mainSettings.taxonChangesEnabled);
 
-      if (isNewAdditionsEnabled) {
+      if (mainSettings.newAdditionsEnabled) {
         const naResp = await getNewAdditionsData();
         if (naResp.ok) {
           setNewAdditionsData(await naResp.json());
+        } else {
+          setNewAdditionsData(null);
         }
+      } else {
+        setNewAdditionsData(null);
       }
 
-      const taxonResp = await getTaxonChangesData();
-      if (taxonResp.ok) {
-        setTaxonChangesData(await taxonResp.json());
+      if (mainSettings.taxonChangesEnabled) {
+        const taxonResp = await getTaxonChangesData();
+        if (taxonResp.ok) {
+          setTaxonChangesData(await taxonResp.json());
+        } else {
+          setTaxonChangesData(null);
+        }
+      } else {
+        setTaxonChangesData(null);
       }
     } catch (e) {
       setError((e as Error).message);
@@ -78,5 +84,15 @@ export const useChecklistData = () => {
     }
   }, []);
 
-  return { isLoading, error, speciesData, newAdditionsData, taxonChangesData, settings, newAdditionsEnabled, loadData };
+  return {
+    isLoading,
+    error,
+    speciesData,
+    newAdditionsData,
+    taxonChangesData,
+    settings,
+    newAdditionsEnabled,
+    taxonChangesEnabled,
+    loadData,
+  };
 };

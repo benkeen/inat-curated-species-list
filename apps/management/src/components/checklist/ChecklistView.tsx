@@ -9,8 +9,17 @@ import { Styles } from './Styles';
 import { useChecklistData } from './hooks/useChecklistData';
 
 export const ChecklistView = () => {
-  const { isLoading, error, speciesData, newAdditionsData, taxonChangesData, settings, newAdditionsEnabled, loadData } =
-    useChecklistData();
+  const {
+    isLoading,
+    error,
+    speciesData,
+    newAdditionsData,
+    taxonChangesData,
+    settings,
+    newAdditionsEnabled,
+    taxonChangesEnabled,
+    loadData,
+  } = useChecklistData();
 
   useEffect(() => {
     loadData();
@@ -46,7 +55,7 @@ export const ChecklistView = () => {
         showReviewerCount={true}
         showNewAdditions={newAdditionsEnabled}
         initialNewAdditionsData={newAdditionsData ?? undefined}
-        showTaxonChanges={!!taxonChangesData}
+        showTaxonChanges={taxonChangesEnabled}
         initialTaxonChangesData={taxonChangesData ?? undefined}
       />
     </Box>

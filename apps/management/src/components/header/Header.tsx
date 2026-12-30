@@ -26,8 +26,6 @@ export const Header = () => {
     { label: 'Update iNat data', path: '/update-inat-data' },
     { label: 'Curated Species', path: '/curated-species' },
     { label: 'Baseline species', path: '/baseline-species' },
-    { label: 'New additions', path: '/new-additions' },
-    { label: 'Taxon changes', path: '/taxon-changes' },
     { label: 'Checklist candidates', path: '/checklist-candidates' },
     { label: 'Generate checklist', path: '/management/checklist' },
   ];
@@ -119,7 +117,6 @@ export const Header = () => {
               component={RouterLink}
               to="/settings/main"
               onClick={() => setSettingsMenuAnchor(null)}
-              sx={{ fontSize: '0.85rem' }}
             >
               Project settings
             </MenuItem>
@@ -127,7 +124,6 @@ export const Header = () => {
               component={RouterLink}
               to="/settings/files"
               onClick={() => setSettingsMenuAnchor(null)}
-              sx={{ fontSize: '0.85rem' }}
             >
               Files/Backup
             </MenuItem>
@@ -135,7 +131,6 @@ export const Header = () => {
               component={RouterLink}
               to="/settings/publish"
               onClick={() => setSettingsMenuAnchor(null)}
-              sx={{ fontSize: '0.85rem' }}
             >
               Publish Settings
             </MenuItem>
@@ -144,7 +139,6 @@ export const Header = () => {
               component={RouterLink}
               to="/accounts"
               onClick={() => setSettingsMenuAnchor(null)}
-              sx={{ fontSize: '0.85rem' }}
             >
               Accounts
             </MenuItem>

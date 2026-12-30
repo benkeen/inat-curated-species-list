@@ -108,30 +108,6 @@ export const startUnconfirmedSpeciesCheck = () => {
   return fetch(getApiUrl('start-unconfirmed-species-check'), { method: 'POST' });
 };
 
-export const getNewAdditionsSettings = () => {
-  return fetch(getApiUrl('new-additions-settings'));
-};
-
-export const updateNewAdditionsSettings = (content: { enabled: boolean }) => {
-  return fetch(getApiUrl('new-additions-settings'), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(content),
-  });
-};
-
-export const getTaxonChangesSettings = () => {
-  return fetch(getApiUrl('taxon-changes-settings'));
-};
-
-export const updateTaxonChangesSettings = (content: { enabled: boolean }) => {
-  return fetch(getApiUrl('taxon-changes-settings'), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(content),
-  });
-};
-
 export const getCuratedSpeciesData = () => {
   return fetch(getApiUrl('curated-species'));
 };

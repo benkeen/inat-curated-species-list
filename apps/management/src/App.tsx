@@ -14,9 +14,7 @@ import { MainSettingsPage } from './components/settings/MainSettings';
 import { PublishSettings } from './components/settings/PublishSettings';
 import { Checklist } from './components/checklist/Checklist';
 import { ChecklistView } from './components/checklist/ChecklistView';
-import { NewAdditionsPage } from './components/new-additions/NewAdditionsPage';
 import { UnconfirmedSpecies } from './components/checklist-candidates/UnconfirmedSpecies';
-import { TaxonChangesPage } from './components/taxon-changes/TaxonChangesPage';
 import { CuratedSpecies } from './components/curated-species/CuratedSpecies';
 import store, { persistor } from './store';
 
@@ -73,10 +71,8 @@ function App() {
                 <Route path="baseline-species" element={<BaselineSpecies />} />
                 <Route path="update-inat-data" element={<UpdateInatData />} />
                 <Route path="curated-species" element={<CuratedSpecies />} />
-                <Route path="new-additions" element={<NewAdditionsPage />} />
                 <Route path="checklist-candidates" element={<UnconfirmedSpecies />} />
                 <Route path="unconfirmed-species" element={<LegacyCandidatesRedirect />} />
-                <Route path="taxon-changes" element={<TaxonChangesPage />} />
                 <Route path="settings/main" element={<MainSettingsPage />} />
                 <Route path="settings/files" element={<FileSettings />} />
                 <Route path="settings/publish" element={<PublishSettings />} />

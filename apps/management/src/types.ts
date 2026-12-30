@@ -22,15 +22,9 @@ export type MainSettings = {
   readonly baselineCompletionDate?: string;
 };
 
-export type ProjectSettings = {
-  main: MainSettings;
-  taxonChanges: {
-    enabled: boolean;
-    omitTaxonChangeIds: number[];
-  };
-  newAdditions: {
-    enabled: boolean;
-  };
+export type ProjectSettingsData = MainSettings & {
+  readonly newAdditionsEnabled: boolean;
+  readonly taxonChangesEnabled: boolean;
 };
 
 export type RegionSpecies = {

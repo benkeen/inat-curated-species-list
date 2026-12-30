@@ -1,23 +1,27 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Checkbox from '@mui/material/Checkbox';
+import FormControlLabel from '@mui/material/FormControlLabel';
 import Grid from '@mui/material/Grid2';
 import TextField from '@mui/material/TextField';
 import { getMainSettings, updateMainSettings } from '../../api/api';
 import { Spinner } from '../loading/spinner';
-import type { MainSettings } from '../../types';
+import type { ProjectSettingsData } from '../../types';
 
 export const MainSettingsPage = () => {
   const [loading, setLoading] = useState(true);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
-  const [settings, setSettings] = useState<MainSettings>({
+  const [settings, setSettings] = useState<ProjectSettingsData>({
     curators: '',
     taxonId: null,
     placeId: null,
     omitObservationsByUsers: '',
     baselineCompletionDate: '',
+    newAdditionsEnabled: false,
+    taxonChangesEnabled: false,
   });
 
   useEffect(() => {
@@ -25,19 +29,19 @@ export const MainSettingsPage = () => {
       const resp = await getMainSettings();
       const { settings } = await resp.json();
 
-      setSettings(settings);
+      setSettings((current) => ({ ...current, ...settings }));
       setLoading(false);
     })();
   }, []);
 
-  const updateData = (key: string, value: any) => {
+  const updateData = <K extends keyof ProjectSettingsData>(key: K, value: ProjectSettingsData[K]) => {
     setSettings({
       ...settings,
       [key]: value,
     });
   };
 
-  const onSubmit = async (e: any) => {
+  const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setSaved(false);
     setLoading(true);
@@ -98,7 +102,7 @@ export const MainSettingsPage = () => {
                 type="number"
                 sx={{ width: 120 }}
                 value={settings.taxonId || ''}
-                onChange={(e) => updateData('taxonId', e.target.value)}
+                onChange={(e) => updateData('taxonId', e.target.value ? Number(e.target.value) : null)}
               />
               {settings.taxonId && (
                 <Button
@@ -122,7 +126,7 @@ export const MainSettingsPage = () => {
                 type="number"
                 sx={{ width: 120 }}
                 value={settings.placeId || ''}
-                onChange={(e) => updateData('placeId', e.target.value)}
+                onChange={(e) => updateData('placeId', e.target.value ? Number(e.target.value) : null)}
               />
               {settings.placeId && (
                 <Button
@@ -155,6 +159,32 @@ export const MainSettingsPage = () => {
               type="date"
               value={settings.baselineCompletionDate || ''}
               onChange={(e) => updateData('baselineCompletionDate', e.target.value)}
+            />
+          </Grid>
+          <Grid size={3}>New Additions</Grid>
+          <Grid size={9}>
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={settings.newAdditionsEnabled}
+                  onChange={(e) => updateData('newAdditionsEnabled', e.target.checked)}
+                  size="small"
+                />
+              }
+              label="Enabled"
+            />
+          </Grid>
+          <Grid size={3}>Taxon Changes</Grid>
+          <Grid size={9}>
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={settings.taxonChangesEnabled}
+                  onChange={(e) => updateData('taxonChangesEnabled', e.target.checked)}
+                  size="small"
+                />
+              }
+              label="Enabled"
             />
           </Grid>
         </Grid>
