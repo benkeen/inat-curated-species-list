@@ -10,11 +10,10 @@ import * as mainSelectors from './store/main/main.selectors';
 import * as C from './constants';
 import { createTheme, ThemeProvider } from '@mui/material';
 import { BaselineSpecies } from './components/baseline/BaselineSpecies';
-import { UpdateInatData } from './components/update-inat-data/UpdateInatData';
 import { FileSettings } from './components/settings/FileSettings';
 import { MainSettingsPage } from './components/settings/MainSettings';
 import { PublishSettings } from './components/settings/PublishSettings';
-import { Checklist } from './components/checklist/Checklist';
+import { UpdateChecklist } from './components/checklist/UpdateChecklist';
 import { ChecklistView } from './components/checklist/ChecklistView';
 import { UnconfirmedSpecies } from './components/checklist-candidates/UnconfirmedSpecies';
 import { CuratedSpecies } from './components/curated-species/CuratedSpecies';
@@ -40,6 +39,11 @@ const LegacyChecklistRedirect = () => {
 const LegacyCandidatesRedirect = () => {
   const { hash, search } = useLocation();
   return <Navigate to={{ pathname: '/checklist-candidates', search, hash }} replace />;
+};
+
+const LegacyUpdateInatDataRedirect = () => {
+  const { hash, search } = useLocation();
+  return <Navigate to={{ pathname: '/management/checklist', search, hash }} replace />;
 };
 
 function App() {
@@ -117,7 +121,7 @@ function App() {
                 <Routes>
                   <Route path="/" element={<ChecklistView />} />
                   <Route path="baseline-species" element={<BaselineSpecies />} />
-                  <Route path="update-inat-data" element={<UpdateInatData />} />
+                  <Route path="update-inat-data" element={<LegacyUpdateInatDataRedirect />} />
                   <Route path="curated-species" element={<CuratedSpecies />} />
                   <Route path="checklist-candidates" element={<UnconfirmedSpecies />} />
                   <Route path="unconfirmed-species" element={<LegacyCandidatesRedirect />} />
@@ -134,7 +138,7 @@ function App() {
                       }} />
                     ) : <Navigate to="/" replace />}
                   />
-                  <Route path="management/checklist" element={<Checklist />} />
+                  <Route path="management/checklist" element={<UpdateChecklist />} />
                   <Route path="curated-checklist" element={<LegacyChecklistRedirect />} />
                 </Routes>
               )}

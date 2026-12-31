@@ -3,6 +3,8 @@ import { getApiUrl } from '../../../api/api';
 
 export type QueuedChanges = {
   generatedAt: string;
+  hasPendingChanges: boolean;
+  changedFiles: string[];
   currentSpeciesCount: number;
   committedSpeciesCount: number | null;
   speciesCountDiff: number | null;

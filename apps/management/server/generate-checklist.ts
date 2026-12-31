@@ -10,7 +10,7 @@ import {
 } from '@ecophilia/inat-curated-species-list-tools/generation-utils';
 import { getBackupSettings } from './backup-settings.js';
 import { getMainSettings } from './project-settings.js';
-import { generateQueuedChanges } from './queued-changes.js';
+import { generateQueuedChanges, type QueuedChanges } from './queued-changes.js';
 import { mergeChecklistHistory, readChecklistHistory } from './checklist-history.js';
 
 type SpeciesDataValue = NonNullable<ReturnType<typeof extractSpeciesList>[string]>;
@@ -35,6 +35,7 @@ type BaselineSpeciesFile = {
 type GenerateChecklistResult = {
   filesGenerated: string[];
   durationSeconds: number;
+  queuedChanges: QueuedChanges | null;
 };
 
 let isGenerating = false;

@@ -23,10 +23,11 @@ import {
 import { getBaselineSpecies, updateBaselineSpecies, appendBaselineSpecies } from './baseline-species.js';
 import { startInatDataDownload } from './observation-data.js';
 import { getInatDataLog } from './inat-data-log.js';
-import { getDownloadState, setDownloadState, subscribeToDownload } from './inat-download-state.js';
+import { getDownloadState, setDownloadState, subscribeToDownload, type DownloadResult } from './inat-download-state.js';
 import { generateCuratorSummary, getCuratorReviewCount } from './curator-summary.js';
 import { generateChecklistFiles, getIsGenerating } from './generate-checklist.js';
 import { generateQueuedChanges } from './queued-changes.js';
+import { publishChecklist, getIsPublishing } from './publish-checklist.js';
 import { generateCuratedSpecies, getCuratedSpecies } from './curated-species.js';
 import { refreshInatData } from './refresh-inat-data.js';
 import { appendCandidateNote, getTaxaWithCandidateNotes, readCandidateNotes } from './candidate-notes.js';
@@ -235,7 +236,22 @@ app.post('/start-inat-download', (req: Request, res: Response) => {
   startInatDataDownload((progress) => setDownloadState({ status: 'running', progress }), { maxPackets })
     .then((result) => {
       const refreshed = refreshInatData(result.testMode);
-      setDownloadState({ status: 'done', result: { ...result, ...refreshed }, progress: null });
+
+      let checklistGenerated: NonNullable<DownloadResult['checklistGenerated']> | undefined;
+      if (!result.testMode) {
+        try {
+          const generated = generateChecklistFiles();
+          checklistGenerated = { filesGenerated: generated.filesGenerated.length, durationSeconds: generated.durationSeconds };
+        } catch (e) {
+          checklistGenerated = { error: (e as Error).message };
+        }
+      }
+
+      setDownloadState({
+        status: 'done',
+        result: { ...result, ...refreshed, ...(checklistGenerated ? { checklistGenerated } : {}) },
+        progress: null,
+      });
     })
     .catch((e: Error) => setDownloadState({ status: 'error', error: e.message, progress: null }));
 
@@ -285,6 +301,22 @@ app.get('/queued-changes', (_req: Request, res: Response) => {
   } catch (e) {
     res.status(500).json({ error: (e as Error).message });
   }
+});
+
+// POST /publish-checklist — commits every pending change in the backup folder and pushes it
+// to the git remote. The publisher's name is derived from the authenticated session only;
+// it is never taken from the request body, so clients cannot forge the commit message.
+app.post('/publish-checklist', (req: Request, res: Response) => {
+  if (getIsGenerating()) {
+    return res.json({ success: false, error: 'Checklist generation is already in progress.' });
+  }
+  if (getIsPublishing()) {
+    return res.json({ success: false, error: 'A publish is already in progress.' });
+  }
+  const account = getCurrentAccount(req);
+  const publishedBy = account ? `${account.firstName ?? ''} ${account.lastName ?? ''}`.trim() || account.email : 'an unknown user';
+  const result = publishChecklist(publishedBy);
+  res.json(result);
 });
 
 // POST /generate-curated-species — generates curated-species.json from the raw iNat observation data.

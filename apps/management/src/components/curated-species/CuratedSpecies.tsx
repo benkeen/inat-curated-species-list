@@ -51,7 +51,7 @@ export const CuratedSpecies = () => {
     }
 
     if (!fileData) {
-      return <Alert severity="info">No curated species list is available yet. Update iNat data to generate it.</Alert>;
+      return <Alert severity="info">No curated species list is available yet. Run Update checklist to generate it.</Alert>;
     }
 
     if (fileData.data.length === 0) {
@@ -119,7 +119,7 @@ export const CuratedSpecies = () => {
           curated checklist; the other is the <Link to="/baseline-species">baseline species list</Link>.
         </p>
         <p>
-          This list is refreshed after a successful <Link to="/update-inat-data">iNat data update</Link>.
+          This list is refreshed as part of running <Link to="/management/checklist">Update checklist</Link>.
         </p>
       </Box>
     </>

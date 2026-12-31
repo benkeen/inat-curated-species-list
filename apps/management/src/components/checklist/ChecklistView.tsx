@@ -7,6 +7,7 @@ import { CuratedSpeciesTable } from '@ecophilia/inat-curated-species-list-ui';
 import { Spinner } from '../loading/spinner';
 import { Styles } from './Styles';
 import { useChecklistData } from './hooks/useChecklistData';
+import { useQueuedChanges } from './hooks/useQueuedChanges';
 
 export const ChecklistView = () => {
   const {
@@ -20,10 +21,12 @@ export const ChecklistView = () => {
     taxonChangesEnabled,
     loadData,
   } = useChecklistData();
+  const { data: queuedChanges, loadData: loadQueuedChanges } = useQueuedChanges();
 
   useEffect(() => {
     loadData();
-  }, [loadData]);
+    loadQueuedChanges();
+  }, [loadData, loadQueuedChanges]);
 
   if (isLoading) return <Spinner />;
   if (error) return <Alert severity="error">{error}</Alert>;
@@ -33,18 +36,25 @@ export const ChecklistView = () => {
         severity="info"
         action={
           <Button component={RouterLink} to="/management/checklist" color="inherit" size="small">
-            Generate checklist
+            Update checklist
           </Button>
         }
       >
-        No checklist data found. Generate the checklist first.
+        No checklist data found. Update the checklist first.
       </Alert>
     );
   }
 
   return (
     <Box className="checklist-view">
-      <h2>Curated Checklist</h2>
+      <h2 style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        Curated Checklist
+        {queuedChanges?.hasPendingChanges && (
+          <Button component={RouterLink} to="/management/checklist" variant="outlined" size="small" color="warning">
+            Has Pending Changes
+          </Button>
+        )}
+      </h2>
       <Styles />
       <CuratedSpeciesTable
         initialSpeciesData={speciesData}
@@ -61,3 +71,4 @@ export const ChecklistView = () => {
     </Box>
   );
 };
+

@@ -14,6 +14,7 @@ type Result = {
   testMode: boolean;
   curatorPatch?: { taxaCount: number; totalIdents: number } | { error: string };
   curatedSpecies?: { count: number } | { error: string };
+  checklistGenerated?: { filesGenerated: number; durationSeconds: number } | { error: string };
 };
 
 type LastRun = {
@@ -24,7 +25,13 @@ type LastRun = {
   success: boolean;
 };
 
-export const useUpdateInaturalistData = () => {
+/**
+ * Drives the single "Update checklist" action: downloading the latest iNat observation data,
+ * then (server-side) regenerating the curator summary, curated species list, and the public
+ * checklist files — all as one chained operation. Mirrors the server's SSE download-progress
+ * stream, which already carries the chained results once the whole pipeline completes.
+ */
+export const useUpdateChecklist = () => {
   const [status, setStatus] = useState<'idle' | 'running' | 'done' | 'error'>('idle');
   const [startedAt, setStartedAt] = useState<string | null>(null);
   const [progress, setProgress] = useState<Progress | null>(null);
@@ -51,7 +58,7 @@ export const useUpdateInaturalistData = () => {
         }
       } catch (e) {
         if (active && currentRequest === requestId) {
-          setLastRunError(`Could not load the last download: ${e instanceof Error ? e.message : String(e)}`);
+          setLastRunError(`Could not load the last update: ${e instanceof Error ? e.message : String(e)}`);
         }
       }
     };
@@ -67,7 +74,7 @@ export const useUpdateInaturalistData = () => {
       setResult(data.result ?? null);
       setError(data.error ?? null);
 
-      // When a download completes, refresh the persisted last-run panel
+      // When the whole pipeline completes, refresh the persisted last-run panel
       if (data.status === 'done' && data.result) {
         void refreshLastRun();
       }

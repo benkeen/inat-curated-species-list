@@ -5,6 +5,10 @@ import { getBackupSettings } from './backup-settings.js';
 
 export type QueuedChanges = {
   generatedAt: string;
+  /** True if `git status` reports any uncommitted change anywhere in the backup folder. */
+  hasPendingChanges: boolean;
+  /** Relative paths of every file git reports as added/modified/deleted/untracked. */
+  changedFiles: string[];
   /** Total species count in current working-tree species-data-full.json */
   currentSpeciesCount: number;
   /** Total species count in last committed species-data-full.json (null if never committed) */
@@ -20,6 +24,30 @@ export type QueuedChanges = {
   /** Baseline entries present in last commit but not in current */
   removedBaselineSpecies: string[];
 };
+
+/**
+ * Runs `git status --porcelain` inside backupFolder and returns the relative paths of every
+ * file with uncommitted changes (modified, added, deleted, or untracked). This is the
+ * authoritative signal for "is there anything to publish", independent of which specific
+ * files the detailed diff below happens to inspect.
+ */
+export function getChangedFiles(backupFolder: string): string[] {
+  const result = spawnSync('git', ['status', '--porcelain'], {
+    cwd: backupFolder,
+    encoding: 'utf-8',
+    maxBuffer: 100 * 1024 * 1024,
+  });
+
+  if (result.status !== 0 || !result.stdout) {
+    return [];
+  }
+
+  return result.stdout
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => line.replace(/^[^ ]+\s+/, ''));
+}
 
 /**
  * Runs git show HEAD:<relPath> inside backupFolder.
@@ -109,8 +137,12 @@ export const generateQueuedChanges = (): QueuedChanges => {
   const committedSpeciesCount = committedSpeciesRaw !== null ? committedSpeciesNames.size : null;
   const speciesCountDiff = committedSpeciesCount !== null ? currentSpeciesCount - committedSpeciesCount : null;
 
+  const changedFiles = getChangedFiles(backupFolder);
+
   return {
     generatedAt: new Date().toISOString(),
+    hasPendingChanges: changedFiles.length > 0,
+    changedFiles,
     currentSpeciesCount,
     committedSpeciesCount,
     speciesCountDiff,

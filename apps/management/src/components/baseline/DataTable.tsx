@@ -196,8 +196,8 @@ export const DataTable = ({ filterText }: DataTableProps) => {
                           when iNat data is refreshed.
                           <br />
                           <br />
-                          <Link to="/update-inat-data" style={{ color: 'inherit' }}>
-                            Go to Update iNat data
+                          <Link to="/management/checklist" style={{ color: 'inherit' }}>
+                            Go to Update checklist
                           </Link>
                         </span>
                       }

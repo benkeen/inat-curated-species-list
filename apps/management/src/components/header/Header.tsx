@@ -32,11 +32,10 @@ export const Header = ({ account, onAccountUpdated, onLogout }: HeaderProps) => 
   const location = useLocation();
   const checklistSelected = location.pathname === '/' || location.pathname === '/curated-checklist';
   const managementItems = [
-    { label: 'Update iNat data', path: '/update-inat-data' },
     { label: 'Curated species', path: '/curated-species' },
     { label: 'Baseline species', path: '/baseline-species' },
     { label: 'Checklist candidates', path: '/checklist-candidates' },
-    { label: 'Generate checklist', path: '/management/checklist' },
+    { label: 'Update checklist', path: '/management/checklist' },
   ];
   const managementSelected = managementItems.some((item) => item.path === location.pathname);
   const { status: downloadStatus, startedAt, progress } = useInatDownloadStatus();

@@ -16,6 +16,7 @@ export type DownloadResult = {
   testMode: boolean;
   curatorPatch?: { taxaCount: number; totalIdents: number } | { error: string };
   curatedSpecies?: { count: number } | { error: string };
+  checklistGenerated?: { filesGenerated: number; durationSeconds: number } | { error: string };
 };
 
 export type DownloadState = {
