@@ -128,8 +128,7 @@ type MainSettings = {
 
 export const startInatDataDownload = async (
   onProgress: (progress: DownloadProgress) => void,
-  { maxPackets = null }: { maxPackets?: number | null } = {},
-): Promise<{ totalObservations: number; totalPackets: number; completedAt: string; testMode: boolean }> => {
+): Promise<{ totalObservations: number; totalPackets: number; completedAt: string }> => {
   const { exists, backupSettings } = getBackupSettings();
   if (!exists) {
     throw new Error('Backup settings not configured.');
@@ -179,15 +178,10 @@ export const startInatDataDownload = async (
   >;
   let lastId = firstResult.lastId ?? null;
 
-  const packetLimit = maxPackets ? Math.min(maxPackets, numRequests) : numRequests;
-  if (maxPackets) {
-    log('info', `TEST MODE: limiting to ${packetLimit} of ${numRequests} packets.`);
-  }
-
   log('info', `Total observations: ${totalResults}. Total packets: ${numRequests}.`);
-  onProgress({ packetNum: 1, totalPackets: packetLimit, totalResults });
+  onProgress({ packetNum: 1, totalPackets: numRequests, totalResults });
 
-  for (let packetNum = 2; packetNum <= packetLimit; packetNum++) {
+  for (let packetNum = 2; packetNum <= numRequests; packetNum++) {
     await sleep(1050);
 
     const result = await downloadDataPacket({
@@ -210,34 +204,21 @@ export const startInatDataDownload = async (
   }
 
   // Swap folders: delete old final, rename temp → final
-  // Skip in test mode to avoid overwriting real data
-  if (maxPackets) {
-    log(
-      'info',
-      'TEST MODE: skipping folder swap. temp/inat-curated-observation-data--downloading has NOT replaced temp/inat-curated-observation-data.',
-    );
-    fs.rmSync(tempFolder, { recursive: true, force: true });
-  } else {
-    if (fs.existsSync(finalFolder)) {
-      fs.rmSync(finalFolder, { recursive: true, force: true });
-    }
-    fs.renameSync(tempFolder, finalFolder);
+  if (fs.existsSync(finalFolder)) {
+    fs.rmSync(finalFolder, { recursive: true, force: true });
   }
+  fs.renameSync(tempFolder, finalFolder);
 
   const completedAt = new Date().toISOString();
   const durationSeconds = Math.round((Date.now() - startTime) / 1000);
   log('info', `Download complete at ${completedAt}. Duration: ${durationSeconds}s.`);
-  if (!maxPackets) {
-    writeInatDataLog(backupFolder, {
-      totalObservations: totalResults,
-      totalPackets: numRequests,
-      lastRun: completedAt,
-      durationSeconds,
-      success: true,
-    });
-  } else {
-    log('info', 'TEST MODE: skipping inat-data-log.json update.');
-  }
+  writeInatDataLog(backupFolder, {
+    totalObservations: totalResults,
+    totalPackets: numRequests,
+    lastRun: completedAt,
+    durationSeconds,
+    success: true,
+  });
 
-  return { totalObservations: totalResults, totalPackets: numRequests, completedAt, testMode: Boolean(maxPackets) };
+  return { totalObservations: totalResults, totalPackets: numRequests, completedAt };
 };

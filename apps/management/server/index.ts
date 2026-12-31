@@ -216,13 +216,11 @@ app.get('/inat-data-log', (_req: Request, res: Response) => {
 
 // POST /start-inat-download — fires the download in the background and returns immediately.
 // Progress is tracked in inat-download-state.ts so any SSE subscriber can follow along.
-app.post('/start-inat-download', (req: Request, res: Response) => {
+app.post('/start-inat-download', (_req: Request, res: Response) => {
   const current = getDownloadState();
   if (current.status === 'running') {
     return res.json({ success: false, error: 'A download is already in progress.' });
   }
-
-  const maxPackets = req.query['maxPackets'] ? parseInt(req.query['maxPackets'] as string, 10) : null;
 
   setDownloadState({
     status: 'running',
@@ -233,18 +231,16 @@ app.post('/start-inat-download', (req: Request, res: Response) => {
   });
 
   // Run without awaiting so the request returns immediately
-  startInatDataDownload((progress) => setDownloadState({ status: 'running', progress }), { maxPackets })
+  startInatDataDownload((progress) => setDownloadState({ status: 'running', progress }))
     .then((result) => {
-      const refreshed = refreshInatData(result.testMode);
+      const refreshed = refreshInatData();
 
       let checklistGenerated: NonNullable<DownloadResult['checklistGenerated']> | undefined;
-      if (!result.testMode) {
-        try {
-          const generated = generateChecklistFiles();
-          checklistGenerated = { filesGenerated: generated.filesGenerated.length, durationSeconds: generated.durationSeconds };
-        } catch (e) {
-          checklistGenerated = { error: (e as Error).message };
-        }
+      try {
+        const generated = generateChecklistFiles();
+        checklistGenerated = { filesGenerated: generated.filesGenerated.length, durationSeconds: generated.durationSeconds };
+      } catch (e) {
+        checklistGenerated = { error: (e as Error).message };
       }
 
       setDownloadState({

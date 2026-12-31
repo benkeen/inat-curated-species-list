@@ -13,7 +13,6 @@ export type DownloadResult = {
   totalObservations: number;
   totalPackets: number;
   completedAt: string;
-  testMode: boolean;
   curatorPatch?: { taxaCount: number; totalIdents: number } | { error: string };
   curatedSpecies?: { count: number } | { error: string };
   checklistGenerated?: { filesGenerated: number; durationSeconds: number } | { error: string };

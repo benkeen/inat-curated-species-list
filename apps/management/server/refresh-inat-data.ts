@@ -20,11 +20,8 @@ const dependencies: RefreshDependencies = {
 };
 
 export const refreshInatData = (
-  testMode: boolean,
   { generateSummary, generateSpecies, log: writeLog }: RefreshDependencies = dependencies,
 ): RefreshResult => {
-  if (testMode) return {};
-
   let curatorPatch: NonNullable<RefreshResult['curatorPatch']>;
   try {
     const summary = generateSummary();

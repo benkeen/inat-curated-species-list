@@ -1,9 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Checkbox from '@mui/material/Checkbox';
-import FormControlLabel from '@mui/material/FormControlLabel';
 import LinearProgress from '@mui/material/LinearProgress';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
@@ -22,7 +20,6 @@ export const UpdateChecklist = () => {
   const { status, startedAt, progress, result, error, lastRun, lastRunError, startSync } = useUpdateChecklist();
   const { data: queuedChanges, loadData: loadQueuedChanges } = useQueuedChanges();
   const { status: publishStatus, result: publishResult, error: publishError, publish } = usePublishChecklist();
-  const [testMode, setTestMode] = useState(false);
 
   useEffect(() => {
     loadQueuedChanges();
@@ -63,16 +60,14 @@ export const UpdateChecklist = () => {
 
       {status === 'done' && result && (
         <Alert severity="success" sx={{ mb: 2 }}>
-          {result.testMode
-            ? `Test download complete. Saved data was not updated. The full download would contain ${result.totalObservations.toLocaleString()} observations in ${result.totalPackets} ${result.totalPackets === 1 ? 'packet' : 'packets'}.`
-            : `Download complete: ${result.totalObservations.toLocaleString()} observations in ${result.totalPackets} ${result.totalPackets === 1 ? 'packet' : 'packets'}.`}
-          {!result.testMode && result.curatorPatch && 'taxaCount' in result.curatorPatch && (
+          {`Download complete: ${result.totalObservations.toLocaleString()} observations in ${result.totalPackets} ${result.totalPackets === 1 ? 'packet' : 'packets'}.`}
+          {result.curatorPatch && 'taxaCount' in result.curatorPatch && (
             <> Curator summary regenerated ({result.curatorPatch.taxaCount} taxa).</>
           )}
-          {!result.testMode && result.curatedSpecies && 'count' in result.curatedSpecies && (
+          {result.curatedSpecies && 'count' in result.curatedSpecies && (
             <> Curated species regenerated ({result.curatedSpecies.count} species).</>
           )}
-          {!result.testMode && result.checklistGenerated && 'filesGenerated' in result.checklistGenerated && (
+          {result.checklistGenerated && 'filesGenerated' in result.checklistGenerated && (
             <>
               {' '}
               Checklist files regenerated in {result.checklistGenerated.durationSeconds}s (
@@ -137,13 +132,9 @@ export const UpdateChecklist = () => {
 
       {status !== 'running' && (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <Button variant="outlined" size="small" onClick={() => startSync(testMode)}>
+          <Button variant="outlined" size="small" onClick={() => startSync()}>
             {status === 'idle' ? 'Start' : 'Run Again'}
           </Button>
-          <FormControlLabel
-            control={<Checkbox size="small" checked={testMode} onChange={(e) => setTestMode(e.target.checked)} />}
-            label={<Typography variant="body2">Test mode (limit to 10 packets)</Typography>}
-          />
         </Box>
       )}
 

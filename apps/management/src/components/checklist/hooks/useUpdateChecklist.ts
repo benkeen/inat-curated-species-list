@@ -11,7 +11,6 @@ type Result = {
   totalObservations: number;
   totalPackets: number;
   completedAt: string;
-  testMode: boolean;
   curatorPatch?: { taxaCount: number; totalIdents: number } | { error: string };
   curatedSpecies?: { count: number } | { error: string };
   checklistGenerated?: { filesGenerated: number; durationSeconds: number } | { error: string };
@@ -88,9 +87,8 @@ export const useUpdateChecklist = () => {
     };
   }, []);
 
-  const startSync = async (testMode = false) => {
-    const url = testMode ? getApiUrl('start-inat-download') + '?maxPackets=10' : getApiUrl('start-inat-download');
-    await fetch(url, { method: 'POST' });
+  const startSync = async () => {
+    await fetch(getApiUrl('start-inat-download'), { method: 'POST' });
     // State updates arrive via the SSE connection opened in useEffect above
   };
 

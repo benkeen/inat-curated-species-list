@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { generateCuratedSpeciesFromBackup } from './curated-species.js';
 import { refreshInatData } from './refresh-inat-data.js';
 
-test('full update refreshes and persists curated species; test mode leaves it unchanged', (t) => {
+test('full update refreshes and persists curated species', (t) => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'inat-refresh-'));
   t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
   const packets = path.join(folder, 'temp/inat-curated-observation-data');
@@ -29,11 +29,7 @@ test('full update refreshes and persists curated species; test mode leaves it un
     log: () => {},
   };
 
-  assert.deepEqual(refreshInatData(true, deps), {});
-  assert.equal(summaryRuns, 0);
-  assert.equal(fs.existsSync(path.join(folder, 'curated-species.json')), false);
-
-  assert.deepEqual(refreshInatData(false, deps), {
+  assert.deepEqual(refreshInatData(deps), {
     curatorPatch: { taxaCount: 1, totalIdents: 1 },
     curatedSpecies: { count: 1 },
   });
@@ -43,15 +39,13 @@ test('full update refreshes and persists curated species; test mode leaves it un
   assert.equal(summaryRuns, 1);
 
   fs.writeFileSync(path.join(packets, 'packet-1.json'), JSON.stringify({ results: [] }));
-  refreshInatData(true, deps);
-  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(folder, 'curated-species.json'), 'utf8')), saved);
-  refreshInatData(false, deps);
+  refreshInatData(deps);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(folder, 'curated-species.json'), 'utf8')).data, []);
 });
 
 test('refresh failures are reported independently', () => {
   const messages: string[] = [];
-  const result = refreshInatData(false, {
+  const result = refreshInatData({
     generateSummary: () => { throw new Error('summary failed'); },
     generateSpecies: () => { throw new Error('species failed'); },
     log: (_level, message) => { messages.push(message); },
