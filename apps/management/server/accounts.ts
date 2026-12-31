@@ -365,6 +365,25 @@ export const updateAccount = (
   return { status: 200, account: toPublicAccount(updated) };
 };
 
+export const updateOwnAccount = (
+  accountId: string,
+  body: unknown,
+): { status: number; account?: PublicAccount; error?: string } => {
+  const account = findAccount(accountId);
+  if (!account?.active) return { status: 401, error: 'Your account is no longer active.' };
+  const input = body as { firstName?: unknown; lastName?: unknown; email?: unknown } | null;
+  if (!input || !validateAccountName(input.firstName) || !validateAccountName(input.lastName)) {
+    return { status: 400, error: 'Enter a first name and last name.' };
+  }
+  return updateAccount(accountId, {
+    firstName: input.firstName,
+    lastName: input.lastName,
+    email: input.email,
+    role: account.role,
+    active: account.active,
+  });
+};
+
 export const setAccountPassword = async (
   accountId: string,
   body: unknown,

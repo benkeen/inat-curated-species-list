@@ -84,7 +84,7 @@ export const startUnconfirmedSpeciesCheck = async (
   }
 
   const backupFolder = backupSettings.backupFolder;
-  const rawFolder = path.join(backupFolder, 'full-region-species-list');
+  const rawFolder = path.join(backupFolder, 'temp', 'full-region-species-list');
 
   // Clear and recreate the raw folder
   if (fs.existsSync(rawFolder)) {

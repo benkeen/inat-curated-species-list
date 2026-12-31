@@ -18,6 +18,7 @@ import {
   requireAuthenticated,
   setAccountPassword,
   updateAccount,
+  updateOwnAccount,
 } from './accounts.js';
 import { getBaselineSpecies, updateBaselineSpecies, appendBaselineSpecies } from './baseline-species.js';
 import { startInatDataDownload } from './observation-data.js';
@@ -104,6 +105,16 @@ app.get('/auth/me', (req: Request, res: Response) => {
 });
 
 app.use(requireAuthenticated);
+
+app.patch('/auth/me', (req: Request, res: Response) => {
+  try {
+    const result = updateOwnAccount((res.locals.account as { id: string }).id, req.body);
+    res.status(result.status).json(result);
+  } catch (error) {
+    console.error('Account update failed:', error);
+    res.status(500).json({ error: 'Unable to update your account.' });
+  }
+});
 
 app.post('/auth/password', async (req: Request, res: Response) => {
   try {

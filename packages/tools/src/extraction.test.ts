@@ -44,7 +44,7 @@ afterEach(() => {
   folder = undefined;
 });
 
-const extract = (raw: GetDataPacketResponse, additional?: CuratedSpeciesData) => {
+const extract = (raw: GetDataPacketResponse, additional?: CuratedSpeciesData, omitUsers?: string[]) => {
   folder = fs.mkdtempSync(path.join(os.tmpdir(), 'icsl-extraction-test-'));
   fs.writeFileSync(path.join(folder, 'packet-1.json'), JSON.stringify(raw));
   const config: GeneratorConfig = {
@@ -58,6 +58,7 @@ const extract = (raw: GetDataPacketResponse, additional?: CuratedSpeciesData) =>
     trackTaxonChanges: false,
     tempFolder: folder,
     taxons: ['genus', 'species'],
+    omitObservationsByUsers: omitUsers,
   };
   return extractSpeciesList(config, folder, 1, additional);
 };
@@ -98,5 +99,15 @@ describe('extracting taxonomy metadata', () => {
     const raw = structuredClone(packet);
     raw.results[0]!.identifications[0]!.taxon.ancestors.push({ id: 99, name: 'X', rank: 'genus', is_active: true });
     expect(() => extract(raw)).toThrow('Conflicting iNaturalist IDs');
+  });
+
+  test('omitted observations cannot supply ancestor metadata or cause conflicts', () => {
+    const raw = structuredClone(packet);
+    const omitted = structuredClone(raw.results[0]!);
+    omitted.user.login = 'Excluded';
+    omitted.identifications[0]!.taxon.ancestors[1] = { id: 99, name: 'X', rank: 'genus', is_active: true };
+    raw.results.push(omitted);
+    const data = extract(raw, undefined, [' excluded ']);
+    expect(data['123']).toMatchObject({ count: 1, taxonIds: { genus: 42 } });
   });
 });

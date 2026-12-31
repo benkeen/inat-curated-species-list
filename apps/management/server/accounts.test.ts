@@ -17,7 +17,7 @@ test('email accounts and legacy username migration', async (t) => {
     fs.rmdirSync(folder);
   });
 
-  const { createFirstAdmin, createAccount, updateAccount, listAccounts, login, validateEmail } =
+  const { createFirstAdmin, createAccount, updateAccount, updateOwnAccount, listAccounts, login, validateEmail } =
     await import('./accounts.js');
   const signIn = (email: string, password: string) => login(
     { body: { email, password }, ip: '127.0.0.1' } as Request,
@@ -79,4 +79,26 @@ test('email accounts and legacy username migration', async (t) => {
   assert.equal(readStoredAccounts()[0].firstName, 'New');
   assert.equal(readStoredAccounts()[0].lastName, 'Admin');
   assert.equal((await signIn('new@example.com', 'password1')).body.account?.firstName, 'New');
+  const userId = created.account!.id;
+  assert.equal(updateOwnAccount('missing', validUser).status, 401);
+  assert.equal(updateOwnAccount(userId, { ...validUser, firstName: '  ' }).status, 400);
+  assert.equal(updateOwnAccount(userId, { ...validUser, email: 'NEW@example.com' }).status, 409);
+  const ownUpdate = updateOwnAccount(userId, {
+    firstName: ' Updated ',
+    lastName: ' User ',
+    email: ' updated@example.com ',
+    role: 'admin',
+    active: false,
+    id: admin.id,
+  });
+  assert.equal(ownUpdate.status, 200);
+  assert.equal(ownUpdate.account?.firstName, 'Updated');
+  assert.equal(ownUpdate.account?.lastName, 'User');
+  assert.equal(ownUpdate.account?.email, 'updated@example.com');
+  assert.equal(ownUpdate.account?.role, 'user');
+  assert.equal(ownUpdate.account?.active, true);
+  assert.equal(readStoredAccounts()[0].email, 'new@example.com');
+  assert.equal(readStoredAccounts()[1].email, 'updated@example.com');
+  assert.equal(updateAccount(userId, { email: 'updated@example.com', role: 'user', active: false }).status, 200);
+  assert.equal(updateOwnAccount(userId, validUser).status, 401);
 });

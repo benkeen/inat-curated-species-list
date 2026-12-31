@@ -13,6 +13,7 @@ export const extractSpeciesList = (
 ) => {
   const curatedSpeciesData: CuratedSpeciesData = {};
   const ancestorIds = new Map<string, Set<number>>();
+  const omittedUsers = new Set((config.omitObservationsByUsers ?? []).map((user) => user.trim().toLowerCase()).filter(Boolean));
   let rootTaxon: RootTaxon | undefined;
 
   for (let packetNum = 1; packetNum <= numRequests; packetNum++) {
@@ -20,6 +21,7 @@ export const extractSpeciesList = (
       fs.readFileSync(path.resolve(tempFolder, `packet-${packetNum}.json`), 'utf-8'),
     );
     for (const observation of rawData.results) {
+      if (omittedUsers.has(observation.user.login.toLowerCase())) continue;
       for (const identification of observation.identifications) {
         if (!identification.current) continue;
         if (identification.taxon.id === config.taxonId) {
@@ -71,9 +73,9 @@ export const appendSpeciesFromPacket = (
   curatedSpeciesData: CuratedSpeciesData,
   omitUsers: string[] = [],
 ) => {
-  const omitUsersLower = omitUsers.map((u) => u.toLowerCase());
+  const omitUsersLower = new Set(omitUsers.map((u) => u.trim().toLowerCase()).filter(Boolean));
   rawData.results.forEach((obs) => {
-    if (omitUsersLower.includes(obs.user.login.toLowerCase())) {
+    if (omitUsersLower.has(obs.user.login.toLowerCase())) {
       return;
     }
     obs.identifications.forEach((ident) => {

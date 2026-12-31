@@ -152,10 +152,12 @@ const parseDataFile = (
   processedData: Record<number, any>,
   taxonsToRemove: number[],
   taxonChangeData: TaxonChangeData[],
+  omittedUsers: Set<string>,
 ) => {
   const content: GetDataPacketResponse = JSON.parse(fs.readFileSync(file, 'utf-8'));
 
   content.results.forEach((obs) => {
+    if (omittedUsers.has(obs.user.login.toLowerCase())) return;
     // now loop through all identifications on this observation and log the first one that was confirmed or added by
     // one of our curators. Sort oldest to newest first since iNat doesn't guarantee ordering.
     const identifications = [...obs.identifications].sort((a, b) =>
@@ -248,10 +250,12 @@ export const parseDataFiles = (
   taxon: Taxon[],
   omitTaxonChangeIds: number[],
   tempFolder: string,
+  omitObservationsByUsers: string[] = [],
 ) => {
   const newAdditions: Record<string, any> = {};
   const taxonsToRemove: number[] = [];
   const taxonChangeData: TaxonChangeData[] = [];
+  const omittedUsers = new Set(omitObservationsByUsers.map((user) => user.trim().toLowerCase()).filter(Boolean));
 
   for (let i = 1; i <= numFiles; i++) {
     parseDataFile(
@@ -261,6 +265,7 @@ export const parseDataFiles = (
       newAdditions,
       taxonsToRemove,
       taxonChangeData,
+      omittedUsers,
     );
   }
 

@@ -11,6 +11,7 @@ import {
 import { getBackupSettings } from './backup-settings.js';
 import { getMainSettings } from './project-settings.js';
 import { generateQueuedChanges } from './queued-changes.js';
+import { mergeChecklistHistory, readChecklistHistory } from './checklist-history.js';
 
 type SpeciesDataValue = NonNullable<ReturnType<typeof extractSpeciesList>[string]>;
 
@@ -105,37 +106,40 @@ export const generateChecklistFiles = (): GenerateChecklistResult => {
 
   try {
     const additionalSpecies: Record<string, SpeciesDataValue> = {};
+    const baselineIds = new Set<string>();
 
     const baselineSpeciesFile = path.join(backupFolder, 'baseline-species.json');
     if (fs.existsSync(baselineSpeciesFile)) {
       const baseline = JSON.parse(fs.readFileSync(baselineSpeciesFile, 'utf-8')) as BaselineSpeciesFile;
       for (const entry of baseline.data) {
         const taxonId = String(entry.id);
+        baselineIds.add(taxonId);
         if (!entry.taxonomy || !entry.taxonomy['species']) {
           continue;
         }
         additionalSpecies[taxonId] = {
           data: entry.taxonomy as SpeciesDataValue['data'],
-          count: entry.curatorReviewCount ?? 0,
+          count: 0,
         };
       }
     }
     const speciesData = extractSpeciesList(config, rawDataFolder, numPacketFiles, additionalSpecies);
 
-    const fullSpeciesDataFile = path.join(backupFolder, 'species-data-full.json');
-    fs.writeFileSync(fullSpeciesDataFile, JSON.stringify(speciesData, null, '\t'), 'utf-8');
-
     const minifiedSpeciesData = minifySpeciesData(speciesData, DEFAULT_TAXONS);
-
-    const speciesDataFile = path.join(backupFolder, 'species-data.json');
-    fs.writeFileSync(speciesDataFile, JSON.stringify(minifiedSpeciesData), 'utf-8');
-
-    const { newAdditionsArray, taxonChangeDataGroupedByYear } = getDataFilesContent(
+    const generatedEvents = getDataFilesContent(
       config,
       numPacketFiles,
       rawDataFolder,
     );
+    const history = readChecklistHistory(backupFolder);
+    const { newAdditionsArray, taxonChangeDataGroupedByYear } = history
+      ? mergeChecklistHistory(generatedEvents, history, baselineIds)
+      : generatedEvents;
 
+    const fullSpeciesDataFile = path.join(backupFolder, 'species-data-full.json');
+    fs.writeFileSync(fullSpeciesDataFile, JSON.stringify(speciesData, null, '\t'), 'utf-8');
+    const speciesDataFile = path.join(backupFolder, 'species-data.json');
+    fs.writeFileSync(speciesDataFile, JSON.stringify(minifiedSpeciesData), 'utf-8');
     const newAdditionsFile = path.join(backupFolder, 'new-additions-data.json');
     fs.writeFileSync(newAdditionsFile, JSON.stringify(newAdditionsArray, null, '\t'), 'utf-8');
 

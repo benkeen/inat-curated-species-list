@@ -22,6 +22,7 @@ export const getDataFilesContent = (config: GeneratorConfig, numDataFiles: numbe
     taxons ?? DEFAULT_TAXONS,
     omitTaxonChangeIds ?? [],
     tempFolder,
+    config.omitObservationsByUsers ?? [],
   );
 
   const newAdditionsArray: NewAddition[] = [];

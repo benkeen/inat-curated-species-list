@@ -64,7 +64,6 @@ export const LoginPage = ({ setupRequired, error, onLogin }: LoginPageProps) => 
               onChange={(event) => setEmail(event.target.value)}
               margin="normal"
               autoComplete="username"
-              helperText="Existing accounts can use their former username until updated to an email."
             />
             <TextField
               required

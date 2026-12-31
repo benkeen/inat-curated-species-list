@@ -105,7 +105,7 @@ function App() {
       <PersistGate loading={null} persistor={persistor} onBeforeLift={() => checkState(store)}>
         <ThemeProvider theme={theme}>
           <BrowserRouter>
-            {!authLoading && !authError && account && <Header account={account} onLogout={logout} />}
+            {!authLoading && !authError && account && <Header account={account} onAccountUpdated={setAccount} onLogout={logout} />}
             <Container component="main" maxWidth="lg" sx={{ py: 3 }}>
               {authLoading ? (
                 <Spinner />
@@ -127,7 +127,7 @@ function App() {
                   <Route
                     path="accounts"
                     element={account.role === 'admin' ? (
-                      <AccountsPage onAccountUpdated={(updated) => {
+                      <AccountsPage currentAccount={account} onAccountUpdated={(updated) => {
                         if (updated.id === account.id) {
                           setAccount(updated.active && updated.role === account.role ? updated : null);
                         }

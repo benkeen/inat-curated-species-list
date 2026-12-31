@@ -21,12 +21,13 @@ import { getApiUrl } from '../../api/api';
 import type { UserAccount } from '../../types';
 
 type AccountsPageProps = {
+  readonly currentAccount: UserAccount;
   readonly onAccountUpdated: (account: UserAccount) => void;
 };
 
 type AccountChanges = Pick<UserAccount, 'email' | 'role' | 'active' | 'firstName' | 'lastName'>;
 
-export const AccountsPage = ({ onAccountUpdated }: AccountsPageProps) => {
+export const AccountsPage = ({ currentAccount, onAccountUpdated }: AccountsPageProps) => {
   const [accounts, setAccounts] = useState<UserAccount[]>([]);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -63,6 +64,10 @@ export const AccountsPage = ({ onAccountUpdated }: AccountsPageProps) => {
   useEffect(() => {
     void loadAccounts();
   }, [loadAccounts]);
+
+  useEffect(() => {
+    setAccounts((current) => current.map((account) => account.id === currentAccount.id ? currentAccount : account));
+  }, [currentAccount]);
 
   const closeCreateDialog = () => {
     setCreateOpen(false);
@@ -149,7 +154,7 @@ export const AccountsPage = ({ onAccountUpdated }: AccountsPageProps) => {
         </Button>
       </Box>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-      {notice && <Alert severity="success" sx={{ mb: 2 }}>{notice}</Alert>}
+      {notice && <Alert severity="success" onClose={() => setNotice('')} sx={{ mb: 2 }}>{notice}</Alert>}
 
       <Dialog
         open={createOpen}
