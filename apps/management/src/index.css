@@ -34,7 +34,9 @@ th {
   text-align: left;
 }
 
-a:link,
-a:visited {
+/* excludes MUI Chip components rendered as <a> (e.g. clickable "reason" pills), which set
+   their own text color based on the `color` prop and shouldn't be forced blue like normal links */
+a:link:not(.MuiChip-root),
+a:visited:not(.MuiChip-root) {
   color: #0360b8;
 }

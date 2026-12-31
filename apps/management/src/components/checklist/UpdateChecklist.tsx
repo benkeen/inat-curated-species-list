@@ -29,7 +29,19 @@ function SpeciesChangeList({ species }: { species: SpeciesChange[] }) {
       {species.map((s) => (
         <Box key={s.name} sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
           <Typography variant="body2">{s.name}</Typography>
-          <Chip label={REASON_LABEL[s.reason]} color={REASON_COLOR[s.reason]} size="small" variant="outlined" />
+          <Chip
+            label={REASON_LABEL[s.reason]}
+            color={REASON_COLOR[s.reason]}
+            size="small"
+            variant="outlined"
+            {...(s.link && {
+              component: 'a',
+              href: s.link,
+              target: '_blank',
+              rel: 'noopener noreferrer',
+              clickable: true,
+            })}
+          />
           {s.detail && (
             <Typography variant="caption" color="text.secondary">
               ({s.detail})

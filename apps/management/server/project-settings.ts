@@ -20,6 +20,24 @@ export const getMainSettings = (): Record<string, unknown> => {
   };
 };
 
+/**
+ * Returns the configured curator usernames as a clean string array, regardless of whether
+ * `curators` in project-settings.json is stored as an array or a comma-separated string.
+ */
+export const getCuratorList = (): string[] => {
+  const settings = getMainSettings();
+  const rawCurators = settings['curators'] as string | string[] | undefined;
+  return (
+    Array.isArray(rawCurators)
+      ? rawCurators
+      : typeof rawCurators === 'string' && rawCurators.trim()
+        ? rawCurators.split(',')
+        : []
+  )
+    .map((s) => s.trim())
+    .filter(Boolean);
+};
+
 export const updateMainSettings = (data: Record<string, unknown>): { success: boolean } => {
   const { backupSettings } = getBackupSettings();
 

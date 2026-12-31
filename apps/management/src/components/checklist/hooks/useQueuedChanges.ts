@@ -7,6 +7,7 @@ export type SpeciesChange = {
   name: string;
   reason: ChangeReason;
   detail?: string;
+  link?: string;
 };
 
 export type QueuedChanges = {

@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { spawnSync } from 'child_process';
 import { getBackupSettings } from './backup-settings.js';
+import { getCuratorList } from './project-settings.js';
 
 /**
  * Why a species was added to or removed from the checklist since the last commit:
@@ -17,6 +18,8 @@ export type SpeciesChange = {
   reason: ChangeReason;
   /** Human-readable explanation, currently only populated for `taxon-change` entries. */
   detail?: string;
+  /** Link to more info on iNaturalist: the taxon change page, or the first qualifying observation. */
+  link?: string;
 };
 
 export type QueuedChanges = {
@@ -103,6 +106,24 @@ function extractSpeciesNames(speciesData: unknown): string[] {
 }
 
 /**
+ * Builds a species name → taxon ID map from a full (non-minified) species-data-full.json,
+ * used to look up the taxon ID of a curator-review species so its raw observation data can
+ * be searched for the first qualifying identification.
+ */
+function extractSpeciesNameToTaxonId(speciesData: unknown): Map<string, number> {
+  const map = new Map<string, number>();
+  if (!speciesData || typeof speciesData !== 'object' || Array.isArray(speciesData)) {
+    return map;
+  }
+
+  for (const [taxonId, entry] of Object.entries(speciesData as Record<string, { data?: Record<string, string> }>)) {
+    const name = entry?.data?.['species'];
+    if (name) map.set(name, Number(taxonId));
+  }
+  return map;
+}
+
+/**
  * Extracts baseline species names from baseline-species.json `data` array.
  */
 function extractBaselineNames(baselineData: unknown): string[] {
@@ -132,6 +153,9 @@ const TAXON_CHANGE_TYPE_LABEL: Record<TaxonChangeType, string> = {
   TaxonMerge: 'Merged',
 };
 
+const taxonChangeUrl = (taxonChangeId: number): string => `https://www.inaturalist.org/taxon_changes/${taxonChangeId}`;
+const observationUrl = (observationId: number): string => `https://www.inaturalist.org/observations/${observationId}`;
+
 /**
  * Flattens taxon-changes-data.json (a Record<year, TaxonChangeEntry[]>) into a single array.
  */
@@ -150,6 +174,88 @@ function flattenTaxonChanges(taxonChangesData: unknown): TaxonChangeEntry[] {
         typeof (entry as TaxonChangeEntry).newSpeciesName === 'string' &&
         typeof (entry as TaxonChangeEntry).taxonChangeId === 'number',
     );
+}
+
+type PacketIdentification = {
+  user?: { login?: string };
+  current?: boolean;
+  hidden?: boolean;
+  taxon_id?: number;
+  taxon?: { rank?: string };
+};
+
+type PacketObservation = {
+  id?: number;
+  user?: { login?: string };
+  identifications?: PacketIdentification[];
+};
+
+type PacketContent = {
+  results?: PacketObservation[];
+};
+
+/**
+ * Scans the raw iNat packet files (temp/inat-curated-observation-data/) once, in order, and returns
+ * a map of taxon ID → the ID of the first observation with a current, non-hidden species-level
+ * identification by one of the configured curators for that taxon — i.e. the observation that first
+ * qualified each species for curator-review inclusion. Only taxon IDs in `taxonIds` are tracked, and
+ * only the first (oldest) qualifying observation per taxon is kept. Returns an empty map if the raw
+ * data folder is missing (e.g. it hasn't been downloaded yet).
+ *
+ * This does a single pass over all packet files (which can total several GB) rather than one pass
+ * per species, since re-scanning per species was prohibitively slow.
+ */
+function findFirstCuratorObservationIds(
+  backupFolder: string,
+  taxonIds: Set<number>,
+  curators: string[],
+): Map<number, number> {
+  const result = new Map<number, number>();
+  if (taxonIds.size === 0) {
+    return result;
+  }
+
+  const rawDataFolder = path.join(backupFolder, 'temp', 'inat-curated-observation-data');
+  if (!fs.existsSync(rawDataFolder)) {
+    return result;
+  }
+
+  const curatorSet = new Set(curators);
+  const remaining = new Set(taxonIds);
+  const files = fs
+    .readdirSync(rawDataFolder)
+    .filter((f) => /^packet-\d+\.json$/.test(f))
+    .sort((a, b) => Number(a.match(/\d+/)![0]) - Number(b.match(/\d+/)![0]));
+
+  for (const file of files) {
+    if (remaining.size === 0) break;
+
+    let content: PacketContent;
+    try {
+      content = JSON.parse(fs.readFileSync(path.join(rawDataFolder, file), 'utf-8'));
+    } catch {
+      continue;
+    }
+
+    for (const obs of content.results ?? []) {
+      for (const ident of obs.identifications ?? []) {
+        if (
+          ident.current === true &&
+          !ident.hidden &&
+          ident.taxon?.rank === 'species' &&
+          ident.taxon_id !== undefined &&
+          remaining.has(ident.taxon_id) &&
+          curatorSet.has(ident.user?.login ?? '') &&
+          obs.id !== undefined
+        ) {
+          result.set(ident.taxon_id, obs.id);
+          remaining.delete(ident.taxon_id);
+        }
+      }
+    }
+  }
+
+  return result;
 }
 
 export const generateQueuedChanges = (): QueuedChanges => {
@@ -183,6 +289,9 @@ export const generateQueuedChanges = (): QueuedChanges => {
   const committedSpeciesNames = new Set(extractSpeciesNames(committedSpeciesRaw));
   const currentBaselineNames = new Set(extractBaselineNames(currentBaselineRaw));
   const committedBaselineNames = new Set(extractBaselineNames(committedBaselineRaw));
+  const currentSpeciesNameToTaxonId = extractSpeciesNameToTaxonId(currentSpeciesRaw);
+  const committedSpeciesNameToTaxonId = extractSpeciesNameToTaxonId(committedSpeciesRaw);
+  const curators = getCuratorList();
 
   // Taxon changes (splits/swaps/merges) that are newly recorded since the last commit,
   // keyed by the species name they added/removed, so added/removed species can be
@@ -204,6 +313,7 @@ export const generateQueuedChanges = (): QueuedChanges => {
         name,
         reason: 'taxon-change',
         detail: `${TAXON_CHANGE_TYPE_LABEL[change.taxonChangeType]} from ${change.previousSpeciesName}`,
+        link: taxonChangeUrl(change.taxonChangeId),
       };
     }
     return { name, reason: 'curator-review' };
@@ -219,6 +329,7 @@ export const generateQueuedChanges = (): QueuedChanges => {
         name,
         reason: 'taxon-change',
         detail: `${TAXON_CHANGE_TYPE_LABEL[change.taxonChangeType]} into ${change.newSpeciesName}`,
+        link: taxonChangeUrl(change.taxonChangeId),
       };
     }
     return { name, reason: 'curator-review' };
@@ -232,6 +343,30 @@ export const generateQueuedChanges = (): QueuedChanges => {
     .filter((n) => !currentSpeciesNames.has(n))
     .sort()
     .map(classifyRemoved);
+
+  // Curator-review species don't come from a specific baseline edit or taxon change, so their
+  // "proof" is the first observation where a curator actually identified the species on iNat.
+  // Finding that requires scanning the (often multi-GB) raw packet files, so we do a single pass
+  // over them covering every curator-review species at once rather than one pass per species.
+  const curatorReviewTaxonIds = new Set<number>();
+  for (const s of [...addedSpecies, ...removedSpecies]) {
+    if (s.reason !== 'curator-review') continue;
+    const taxonId = currentSpeciesNameToTaxonId.get(s.name) ?? committedSpeciesNameToTaxonId.get(s.name);
+    if (taxonId !== undefined) curatorReviewTaxonIds.add(taxonId);
+  }
+  const curatorObservationIds = findFirstCuratorObservationIds(backupFolder, curatorReviewTaxonIds, curators);
+
+  const attachCuratorReviewLink = (species: SpeciesChange[], nameToTaxonId: Map<string, number>): SpeciesChange[] =>
+    species.map((s) => {
+      if (s.reason !== 'curator-review') return s;
+      const taxonId = nameToTaxonId.get(s.name);
+      const observationId = taxonId !== undefined ? curatorObservationIds.get(taxonId) : undefined;
+      return observationId !== undefined ? { ...s, link: observationUrl(observationId) } : s;
+    });
+
+  const finalAddedSpecies = attachCuratorReviewLink(addedSpecies, currentSpeciesNameToTaxonId);
+  const finalRemovedSpecies = attachCuratorReviewLink(removedSpecies, committedSpeciesNameToTaxonId);
+
   const addedBaselineSpecies = [...currentBaselineNames].filter((n) => !committedBaselineNames.has(n)).sort();
   const removedBaselineSpecies = [...committedBaselineNames].filter((n) => !currentBaselineNames.has(n)).sort();
 
@@ -248,8 +383,8 @@ export const generateQueuedChanges = (): QueuedChanges => {
     currentSpeciesCount,
     committedSpeciesCount,
     speciesCountDiff,
-    addedSpecies,
-    removedSpecies,
+    addedSpecies: finalAddedSpecies,
+    removedSpecies: finalRemovedSpecies,
     addedBaselineSpecies,
     removedBaselineSpecies,
   };
