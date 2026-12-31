@@ -26,7 +26,7 @@ import { getInatDataLog } from './inat-data-log.js';
 import { getDownloadState, setDownloadState, subscribeToDownload } from './inat-download-state.js';
 import { generateCuratorSummary, getCuratorReviewCount } from './curator-summary.js';
 import { generateChecklistFiles, getIsGenerating } from './generate-checklist.js';
-import { getQueuedChanges } from './queued-changes.js';
+import { generateQueuedChanges } from './queued-changes.js';
 import { generateCuratedSpecies, getCuratedSpecies } from './curated-species.js';
 import { refreshInatData } from './refresh-inat-data.js';
 import { appendCandidateNote, getTaxaWithCandidateNotes, readCandidateNotes } from './candidate-notes.js';
@@ -276,11 +276,15 @@ app.post('/generate-checklist', async (_req: Request, res: Response) => {
   }
 });
 
-// GET /queued-changes — returns the pre-generated queued-changes.json from the backup temp folder.
+// GET /queued-changes — computes the diff between the working-tree checklist files and the last git commit.
 app.get('/queued-changes', (_req: Request, res: Response) => {
-  const data = getQueuedChanges();
-  res.setHeader('Content-Type', 'application/json');
-  res.end(JSON.stringify(data));
+  try {
+    const data = generateQueuedChanges();
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify(data));
+  } catch (e) {
+    res.status(500).json({ error: (e as Error).message });
+  }
 });
 
 // POST /generate-curated-species — generates curated-species.json from the raw iNat observation data.

@@ -109,7 +109,7 @@ export const generateQueuedChanges = (): QueuedChanges => {
   const committedSpeciesCount = committedSpeciesRaw !== null ? committedSpeciesNames.size : null;
   const speciesCountDiff = committedSpeciesCount !== null ? currentSpeciesCount - committedSpeciesCount : null;
 
-  const result: QueuedChanges = {
+  return {
     generatedAt: new Date().toISOString(),
     currentSpeciesCount,
     committedSpeciesCount,
@@ -119,31 +119,4 @@ export const generateQueuedChanges = (): QueuedChanges => {
     addedBaselineSpecies,
     removedBaselineSpecies,
   };
-
-  // Write to temp/queued-changes.json
-  const tempDir = path.join(backupFolder, 'temp');
-  if (!fs.existsSync(tempDir)) {
-    fs.mkdirSync(tempDir, { recursive: true });
-  }
-  fs.writeFileSync(path.join(tempDir, 'queued-changes.json'), JSON.stringify(result, null, '\t'), 'utf-8');
-
-  return result;
-};
-
-export const getQueuedChanges = (): QueuedChanges | null => {
-  const { exists, backupSettings } = getBackupSettings();
-  if (!exists || !backupSettings) {
-    return null;
-  }
-
-  const filePath = path.join(backupSettings.backupFolder, 'temp', 'queued-changes.json');
-  if (!fs.existsSync(filePath)) {
-    return null;
-  }
-
-  try {
-    return JSON.parse(fs.readFileSync(filePath, 'utf-8')) as QueuedChanges;
-  } catch {
-    return null;
-  }
 };
