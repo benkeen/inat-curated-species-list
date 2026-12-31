@@ -1,6 +1,14 @@
 import { useCallback, useState } from 'react';
 import { getApiUrl } from '../../../api/api';
 
+export type ChangeReason = 'baseline' | 'taxon-change' | 'curator-review';
+
+export type SpeciesChange = {
+  name: string;
+  reason: ChangeReason;
+  detail?: string;
+};
+
 export type QueuedChanges = {
   generatedAt: string;
   hasPendingChanges: boolean;
@@ -8,8 +16,8 @@ export type QueuedChanges = {
   currentSpeciesCount: number;
   committedSpeciesCount: number | null;
   speciesCountDiff: number | null;
-  addedSpecies: string[];
-  removedSpecies: string[];
+  addedSpecies: SpeciesChange[];
+  removedSpecies: SpeciesChange[];
   addedBaselineSpecies: string[];
   removedBaselineSpecies: string[];
 };

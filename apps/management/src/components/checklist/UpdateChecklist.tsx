@@ -2,12 +2,44 @@ import { useEffect } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
 import LinearProgress from '@mui/material/LinearProgress';
 import Paper from '@mui/material/Paper';
+import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useUpdateChecklist } from './hooks/useUpdateChecklist';
-import { useQueuedChanges } from './hooks/useQueuedChanges';
+import { useQueuedChanges, type ChangeReason, type SpeciesChange } from './hooks/useQueuedChanges';
 import { usePublishChecklist } from './hooks/usePublishChecklist';
+
+const REASON_LABEL: Record<ChangeReason, string> = {
+  baseline: 'Baseline change',
+  'taxon-change': 'Taxon change',
+  'curator-review': 'Curator review',
+};
+
+const REASON_COLOR: Record<ChangeReason, 'info' | 'warning' | 'success'> = {
+  baseline: 'info',
+  'taxon-change': 'warning',
+  'curator-review': 'success',
+};
+
+function SpeciesChangeList({ species }: { species: SpeciesChange[] }) {
+  return (
+    <Stack spacing={0.5} sx={{ pl: 2 }}>
+      {species.map((s) => (
+        <Box key={s.name} sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+          <Typography variant="body2">{s.name}</Typography>
+          <Chip label={REASON_LABEL[s.reason]} color={REASON_COLOR[s.reason]} size="small" variant="outlined" />
+          {s.detail && (
+            <Typography variant="caption" color="text.secondary">
+              ({s.detail})
+            </Typography>
+          )}
+        </Box>
+      ))}
+    </Stack>
+  );
+}
 
 const formatDuration = (ms: number): string => {
   if (ms < 60_000) return `~${Math.round(ms / 1000)}s`;
@@ -198,9 +230,7 @@ export const UpdateChecklist = () => {
               <Typography variant="body2">
                 <strong>New Species ({queuedChanges.addedSpecies.length}):</strong>
               </Typography>
-              <Typography variant="body2" sx={{ pl: 2 }}>
-                {queuedChanges.addedSpecies.join(', ')}
-              </Typography>
+              <SpeciesChangeList species={queuedChanges.addedSpecies} />
             </Box>
           )}
 
@@ -209,9 +239,7 @@ export const UpdateChecklist = () => {
               <Typography variant="body2">
                 <strong>Removed Species ({queuedChanges.removedSpecies.length}):</strong>
               </Typography>
-              <Typography variant="body2" sx={{ pl: 2 }}>
-                {queuedChanges.removedSpecies.join(', ')}
-              </Typography>
+              <SpeciesChangeList species={queuedChanges.removedSpecies} />
             </Box>
           )}
 
@@ -256,12 +284,7 @@ export const UpdateChecklist = () => {
               </Alert>
             )}
             {queuedChanges.hasPendingChanges && (
-              <Button
-                variant="contained"
-                size="small"
-                disabled={publishStatus === 'running'}
-                onClick={onPublish}
-              >
+              <Button variant="contained" size="small" disabled={publishStatus === 'running'} onClick={onPublish}>
                 {publishStatus === 'running' ? 'Publishing…' : 'Publish Checklist'}
               </Button>
             )}

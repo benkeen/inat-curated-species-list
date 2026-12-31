@@ -1,6 +1,6 @@
 import { spawnSync } from 'child_process';
 import { getBackupSettings } from './backup-settings.js';
-import { generateQueuedChanges, getChangedFiles } from './queued-changes.js';
+import { generateQueuedChanges, getChangedFiles, type ChangeReason, type SpeciesChange } from './queued-changes.js';
 
 export type PublishResult = {
   success: boolean;
@@ -40,6 +40,20 @@ function buildCommitMessage(publishedBy: string): string {
     if (changes.addedSpecies.length > 0) parts.push(`${changes.addedSpecies.length} species added`);
     if (changes.removedSpecies.length > 0) parts.push(`${changes.removedSpecies.length} removed`);
     lines.push(`- ${parts.join(', ')}`);
+
+    const countByReason = (species: SpeciesChange[], reason: ChangeReason) =>
+      species.filter((s) => s.reason === reason).length;
+    const reasonParts: string[] = [];
+    const baselineCount =
+      countByReason(changes.addedSpecies, 'baseline') + countByReason(changes.removedSpecies, 'baseline');
+    const taxonChangeCount =
+      countByReason(changes.addedSpecies, 'taxon-change') + countByReason(changes.removedSpecies, 'taxon-change');
+    const curatorReviewCount =
+      countByReason(changes.addedSpecies, 'curator-review') + countByReason(changes.removedSpecies, 'curator-review');
+    if (baselineCount > 0) reasonParts.push(`${baselineCount} from baseline changes`);
+    if (taxonChangeCount > 0) reasonParts.push(`${taxonChangeCount} from taxon changes`);
+    if (curatorReviewCount > 0) reasonParts.push(`${curatorReviewCount} from curator review`);
+    if (reasonParts.length > 0) lines.push(`  (${reasonParts.join(', ')})`);
   }
 
   if (changes.addedBaselineSpecies.length > 0 || changes.removedBaselineSpecies.length > 0) {
@@ -112,4 +126,3 @@ export const publishChecklist = (publishedBy: string): PublishResult => {
     isPublishing = false;
   }
 };
-

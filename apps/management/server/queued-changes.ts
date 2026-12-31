@@ -3,6 +3,22 @@ import path from 'path';
 import { spawnSync } from 'child_process';
 import { getBackupSettings } from './backup-settings.js';
 
+/**
+ * Why a species was added to or removed from the checklist since the last commit:
+ * - `baseline`: a manual edit to baseline-species.json added/removed this entry.
+ * - `taxon-change`: an iNat taxon swap/split/merge replaced this species with another.
+ * - `curator-review`: a curator's identifications on iNat newly qualified (or no longer
+ *   qualify) this species for inclusion, independent of baseline or taxon changes.
+ */
+export type ChangeReason = 'baseline' | 'taxon-change' | 'curator-review';
+
+export type SpeciesChange = {
+  name: string;
+  reason: ChangeReason;
+  /** Human-readable explanation, currently only populated for `taxon-change` entries. */
+  detail?: string;
+};
+
 export type QueuedChanges = {
   generatedAt: string;
   /** True if `git status` reports any uncommitted change anywhere in the backup folder. */
@@ -15,10 +31,10 @@ export type QueuedChanges = {
   committedSpeciesCount: number | null;
   /** Net change: current - committed */
   speciesCountDiff: number | null;
-  /** Species names present in current but not in last commit */
-  addedSpecies: string[];
-  /** Species names present in last commit but not in current */
-  removedSpecies: string[];
+  /** Species present in current but not in last commit, with the reason for each addition */
+  addedSpecies: SpeciesChange[];
+  /** Species present in last commit but not in current, with the reason for each removal */
+  removedSpecies: SpeciesChange[];
   /** Baseline entries present in current but not in last commit */
   addedBaselineSpecies: string[];
   /** Baseline entries present in last commit but not in current */
@@ -101,6 +117,41 @@ function extractBaselineNames(baselineData: unknown): string[] {
   return (baselineData as { data: { name?: string }[] }).data.map((e) => e.name ?? '').filter(Boolean);
 }
 
+type TaxonChangeType = 'TaxonSwap' | 'TaxonSplit' | 'TaxonMerge';
+
+type TaxonChangeEntry = {
+  previousSpeciesName: string;
+  newSpeciesName: string;
+  taxonChangeId: number;
+  taxonChangeType: TaxonChangeType;
+};
+
+const TAXON_CHANGE_TYPE_LABEL: Record<TaxonChangeType, string> = {
+  TaxonSwap: 'Renamed',
+  TaxonSplit: 'Split',
+  TaxonMerge: 'Merged',
+};
+
+/**
+ * Flattens taxon-changes-data.json (a Record<year, TaxonChangeEntry[]>) into a single array.
+ */
+function flattenTaxonChanges(taxonChangesData: unknown): TaxonChangeEntry[] {
+  if (!taxonChangesData || typeof taxonChangesData !== 'object' || Array.isArray(taxonChangesData)) {
+    return [];
+  }
+
+  return Object.values(taxonChangesData as Record<string, unknown>)
+    .flatMap((entries) => (Array.isArray(entries) ? entries : []))
+    .filter(
+      (entry): entry is TaxonChangeEntry =>
+        !!entry &&
+        typeof entry === 'object' &&
+        typeof (entry as TaxonChangeEntry).previousSpeciesName === 'string' &&
+        typeof (entry as TaxonChangeEntry).newSpeciesName === 'string' &&
+        typeof (entry as TaxonChangeEntry).taxonChangeId === 'number',
+    );
+}
+
 export const generateQueuedChanges = (): QueuedChanges => {
   const { exists, backupSettings } = getBackupSettings();
   if (!exists || !backupSettings) {
@@ -112,15 +163,20 @@ export const generateQueuedChanges = (): QueuedChanges => {
   // Read current on-disk files
   const speciesDataPath = path.join(backupFolder, 'species-data-full.json');
   const baselinePath = path.join(backupFolder, 'baseline-species.json');
+  const taxonChangesPath = path.join(backupFolder, 'taxon-changes-data.json');
 
   const currentSpeciesRaw = fs.existsSync(speciesDataPath)
     ? JSON.parse(fs.readFileSync(speciesDataPath, 'utf-8'))
     : null;
   const currentBaselineRaw = fs.existsSync(baselinePath) ? JSON.parse(fs.readFileSync(baselinePath, 'utf-8')) : null;
+  const currentTaxonChangesRaw = fs.existsSync(taxonChangesPath)
+    ? JSON.parse(fs.readFileSync(taxonChangesPath, 'utf-8'))
+    : null;
 
   // Read last-committed versions via git
   const committedSpeciesRaw = getCommittedJson(backupFolder, 'species-data-full.json');
   const committedBaselineRaw = getCommittedJson(backupFolder, 'baseline-species.json');
+  const committedTaxonChangesRaw = getCommittedJson(backupFolder, 'taxon-changes-data.json');
 
   // Extract name lists
   const currentSpeciesNames = new Set(extractSpeciesNames(currentSpeciesRaw));
@@ -128,8 +184,54 @@ export const generateQueuedChanges = (): QueuedChanges => {
   const currentBaselineNames = new Set(extractBaselineNames(currentBaselineRaw));
   const committedBaselineNames = new Set(extractBaselineNames(committedBaselineRaw));
 
-  const addedSpecies = [...currentSpeciesNames].filter((n) => !committedSpeciesNames.has(n)).sort();
-  const removedSpecies = [...committedSpeciesNames].filter((n) => !currentSpeciesNames.has(n)).sort();
+  // Taxon changes (splits/swaps/merges) that are newly recorded since the last commit,
+  // keyed by the species name they added/removed, so added/removed species can be
+  // attributed to a specific taxon change rather than just "curator review".
+  const committedTaxonChangeIds = new Set(flattenTaxonChanges(committedTaxonChangesRaw).map((e) => e.taxonChangeId));
+  const newTaxonChanges = flattenTaxonChanges(currentTaxonChangesRaw).filter(
+    (e) => !committedTaxonChangeIds.has(e.taxonChangeId),
+  );
+  const taxonChangeByAddedName = new Map(newTaxonChanges.map((e) => [e.newSpeciesName, e]));
+  const taxonChangeByRemovedName = new Map(newTaxonChanges.map((e) => [e.previousSpeciesName, e]));
+
+  const classifyAdded = (name: string): SpeciesChange => {
+    if (currentBaselineNames.has(name) && !committedBaselineNames.has(name)) {
+      return { name, reason: 'baseline' };
+    }
+    const change = taxonChangeByAddedName.get(name);
+    if (change) {
+      return {
+        name,
+        reason: 'taxon-change',
+        detail: `${TAXON_CHANGE_TYPE_LABEL[change.taxonChangeType]} from ${change.previousSpeciesName}`,
+      };
+    }
+    return { name, reason: 'curator-review' };
+  };
+
+  const classifyRemoved = (name: string): SpeciesChange => {
+    if (committedBaselineNames.has(name) && !currentBaselineNames.has(name)) {
+      return { name, reason: 'baseline' };
+    }
+    const change = taxonChangeByRemovedName.get(name);
+    if (change) {
+      return {
+        name,
+        reason: 'taxon-change',
+        detail: `${TAXON_CHANGE_TYPE_LABEL[change.taxonChangeType]} into ${change.newSpeciesName}`,
+      };
+    }
+    return { name, reason: 'curator-review' };
+  };
+
+  const addedSpecies = [...currentSpeciesNames]
+    .filter((n) => !committedSpeciesNames.has(n))
+    .sort()
+    .map(classifyAdded);
+  const removedSpecies = [...committedSpeciesNames]
+    .filter((n) => !currentSpeciesNames.has(n))
+    .sort()
+    .map(classifyRemoved);
   const addedBaselineSpecies = [...currentBaselineNames].filter((n) => !committedBaselineNames.has(n)).sort();
   const removedBaselineSpecies = [...committedBaselineNames].filter((n) => !currentBaselineNames.has(n)).sort();
 
