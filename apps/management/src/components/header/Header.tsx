@@ -33,7 +33,7 @@ export const Header = ({ account, onAccountUpdated, onLogout }: HeaderProps) => 
   const checklistSelected = location.pathname === '/' || location.pathname === '/curated-checklist';
   const managementItems = [
     { label: 'Update iNat data', path: '/update-inat-data' },
-    { label: 'Curated Species', path: '/curated-species' },
+    { label: 'Curated species', path: '/curated-species' },
     { label: 'Baseline species', path: '/baseline-species' },
     { label: 'Checklist candidates', path: '/checklist-candidates' },
     { label: 'Generate checklist', path: '/management/checklist' },

@@ -10,7 +10,7 @@ import classes from '../baseline/baseline.module.css';
 import { formatNumber } from '../../utils';
 import type { CuratedSpeciesEntry } from './hooks/useCuratedSpeciesData';
 
-type SortCol = 'name' | 'curatorReviewCount' | 'family' | 'genus';
+type SortCol = 'name' | 'curatorReviewCount' | 'family' | 'subfamily' | 'tribe';
 type SortDir = 'asc' | 'desc';
 
 type SortButtonProps = {
@@ -58,7 +58,8 @@ const DataRow = memo(({ row, rowNum }: DataRowProps) => (
       </a>
     </td>
     <td>{row.taxonomy['family'] ?? '—'}</td>
-    <td>{row.taxonomy['genus'] ?? '—'}</td>
+    <td>{row.taxonomy['subfamily'] ?? '—'}</td>
+    <td>{row.taxonomy['tribe'] ?? '—'}</td>
     <td>
       <Chip label={formatNumber(row.curatorReviewCount)} size="small" color="default" />
     </td>
@@ -67,9 +68,10 @@ const DataRow = memo(({ row, rowNum }: DataRowProps) => (
 
 type CuratedSpeciesTableProps = {
   data: CuratedSpeciesEntry[];
+  filterText?: string;
 };
 
-export const CuratedSpeciesTable = ({ data }: CuratedSpeciesTableProps) => {
+export const CuratedSpeciesTable = ({ data, filterText = '' }: CuratedSpeciesTableProps) => {
   const [sortCol, setSortCol] = useState<SortCol>('name');
   const [sortDir, setSortDir] = useState<SortDir>('asc');
   const tbodyRef = useRef<HTMLTableSectionElement>(null);
@@ -80,14 +82,18 @@ export const CuratedSpeciesTable = ({ data }: CuratedSpeciesTableProps) => {
     setSortDir(dir);
   };
 
-  const sorted = [...data].sort((a, b) => {
+  const filtered = filterText
+    ? data.filter((row) => row.name.toLowerCase().includes(filterText.toLowerCase()))
+    : data;
+
+  const sorted = [...filtered].sort((a, b) => {
     let aVal: string | number;
     let bVal: string | number;
 
     if (sortCol === 'curatorReviewCount') {
       aVal = a.curatorReviewCount;
       bVal = b.curatorReviewCount;
-    } else if (sortCol === 'family' || sortCol === 'genus') {
+    } else if (sortCol === 'family' || sortCol === 'subfamily' || sortCol === 'tribe') {
       aVal = a.taxonomy[sortCol] ?? '';
       bVal = b.taxonomy[sortCol] ?? '';
     } else {
@@ -129,14 +135,15 @@ export const CuratedSpeciesTable = ({ data }: CuratedSpeciesTableProps) => {
             <th style={{ width: 70 }}>ID</th>
             <Th col="name" label="Species" sortCol={sortCol} sortDir={sortDir} onSort={onSort} />
             <Th col="family" label="Family" sortCol={sortCol} sortDir={sortDir} onSort={onSort} />
-            <Th col="genus" label="Genus" sortCol={sortCol} sortDir={sortDir} onSort={onSort} />
+            <Th col="subfamily" label="Subfamily" sortCol={sortCol} sortDir={sortDir} onSort={onSort} />
+            <Th col="tribe" label="Tribe" sortCol={sortCol} sortDir={sortDir} onSort={onSort} />
             <Th col="curatorReviewCount" label="Curator reviews" sortCol={sortCol} sortDir={sortDir} onSort={onSort} />
           </tr>
         </thead>
         <tbody ref={tbodyRef}>
           {paddingTop > 0 && (
             <tr>
-              <td style={{ height: paddingTop }} colSpan={6} />
+              <td style={{ height: paddingTop }} colSpan={7} />
             </tr>
           )}
           {virtualItems.map((virtualRow) => {
@@ -145,7 +152,7 @@ export const CuratedSpeciesTable = ({ data }: CuratedSpeciesTableProps) => {
           })}
           {paddingBottom > 0 && (
             <tr>
-              <td style={{ height: paddingBottom }} colSpan={6} />
+              <td style={{ height: paddingBottom }} colSpan={7} />
             </tr>
           )}
         </tbody>

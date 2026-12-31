@@ -14,6 +14,7 @@ import { DataTable } from './DataTable';
 import { AddSpeciesDialog } from './AddSpeciesDialog';
 import { CheckBaselineSpeciesDialog } from './CheckBaselineSpeciesDialog';
 import { useBaselineSpecies } from './hooks/useBaselineSpecies';
+import { formatNumber } from '../../utils';
 
 export const BaselineSpecies = () => {
   const { data, isLoading } = useBaselineSpecies();
@@ -77,8 +78,8 @@ export const BaselineSpecies = () => {
     <>
       <div style={{ flex: '0 0 auto' }}>
         <h2 style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          Baseline Species
-          {data.length > 0 && <Chip label={data.length} size="small" />}
+          Baseline species
+          {data.length > 0 && <Chip label={formatNumber(data.length)} size="small" />}
           <Box sx={{ ml: 'auto' }}>
             <Button variant="outlined" size="small" onClick={() => setCheckDialogOpen(true)} disabled={!data.length}>
               Check Baseline Species

@@ -367,7 +367,7 @@ export const UnconfirmedSpecies = () => {
         </div>
         <div>
           If you can't confirm any of the observations but still agree it should be on the checklist, move it to the
-          Baseline Species page.
+          Baseline species page.
         </div>
       </Box>
 
