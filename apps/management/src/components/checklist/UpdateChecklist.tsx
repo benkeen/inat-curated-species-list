@@ -51,11 +51,15 @@ export const UpdateChecklist = () => {
       <h2>Update checklist</h2>
 
       <p>
-        Run this any time you want to refresh the checklist. Clicking <b>Start</b> below will: download the latest
-        observation data from iNaturalist, regenerate the curator review summary and curated species list, then
-        regenerate the public checklist files (<code>species-data.json</code>, <code>new-additions-data.json</code>,{' '}
-        <code>taxon-changes-data.json</code>). None of this is visible to the public checklist until you click{' '}
-        <b>Publish Checklist</b> below, which commits and pushes the changes.
+        Clicking <b>Start</b> below regenerates the checklist. It:
+      </p>
+      <ul>
+        <li>downloads the latest observation data from iNaturalist</li>
+        <li>applies any baseline species changes that have been made</li>
+      </ul>
+      <p>
+        This takes a while to run. Once it's done, if there are any changes, they'll be listed below under{' '}
+        <b>Pending Changes</b>, where you can publish the new version.
       </p>
 
       {status === 'done' && result && (
