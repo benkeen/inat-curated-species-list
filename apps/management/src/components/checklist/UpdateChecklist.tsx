@@ -214,7 +214,19 @@ export const UpdateChecklist = () => {
         </Alert>
       )}
 
-      {queuedChanges && (
+      {publishStatus === 'done' && publishResult && (
+        <Alert severity="success" sx={{ mt: 2 }}>
+          Published{publishResult.filesChanged ? ` ${publishResult.filesChanged} file(s)` : ''}
+          {publishResult.commitHash && ` (commit ${publishResult.commitHash.slice(0, 7)})`}.
+        </Alert>
+      )}
+      {publishStatus === 'error' && (
+        <Alert severity="error" sx={{ mt: 2 }}>
+          {publishError}
+        </Alert>
+      )}
+
+      {queuedChanges && queuedChanges.hasPendingChanges && (
         <Box sx={{ mt: 3 }}>
           <h3 style={{ marginBottom: 8 }}>Pending Changes</h3>
           <Typography variant="body2" sx={{ mb: 1 }}>
@@ -277,29 +289,10 @@ export const UpdateChecklist = () => {
             </Box>
           )}
 
-          {!queuedChanges.hasPendingChanges && (
-            <Typography variant="body2" color="text.secondary">
-              No changes since last publish.
-            </Typography>
-          )}
-
           <Box sx={{ mt: 2 }}>
-            {publishStatus === 'done' && publishResult && (
-              <Alert severity="success" sx={{ mb: 2 }}>
-                Published{publishResult.filesChanged ? ` ${publishResult.filesChanged} file(s)` : ''}
-                {publishResult.commitHash && ` (commit ${publishResult.commitHash.slice(0, 7)})`}.
-              </Alert>
-            )}
-            {publishStatus === 'error' && (
-              <Alert severity="error" sx={{ mb: 2 }}>
-                {publishError}
-              </Alert>
-            )}
-            {queuedChanges.hasPendingChanges && (
-              <Button variant="contained" size="small" disabled={publishStatus === 'running'} onClick={onPublish}>
-                {publishStatus === 'running' ? 'Publishing…' : 'Publish Checklist'}
-              </Button>
-            )}
+            <Button variant="contained" size="small" disabled={publishStatus === 'running'} onClick={onPublish}>
+              {publishStatus === 'running' ? 'Publishing…' : 'Publish Checklist'}
+            </Button>
           </Box>
         </Box>
       )}
