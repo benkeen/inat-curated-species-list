@@ -258,6 +258,35 @@ function findFirstCuratorObservationIds(
   return result;
 }
 
+/**
+ * Returns the current git HEAD commit hash (or '' if it can't be determined).
+ */
+function getHeadCommitHash(backupFolder: string): string {
+  const result = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: backupFolder, encoding: 'utf-8' });
+  return result.status === 0 ? result.stdout.trim() : '';
+}
+
+/**
+ * mtime (ms since epoch) of a file, or -1 if it doesn't exist.
+ */
+function getMtimeMs(filePath: string): number {
+  try {
+    return fs.statSync(filePath).mtimeMs;
+  } catch {
+    return -1;
+  }
+}
+
+let cachedSignature = '';
+let cachedResult: QueuedChanges | null = null;
+
+/**
+ * Generating the full diff (in particular, locating curator-review links) requires a single
+ * pass over the raw iNat packet files, which can total several GB and take seconds. Since the
+ * frontend re-fetches this on every page load, cache the result and only recompute it when the
+ * inputs that could actually change it — the git HEAD commit, or the working-tree species/
+ * baseline/taxon-change files — have changed since the last call.
+ */
 export const generateQueuedChanges = (): QueuedChanges => {
   const { exists, backupSettings } = getBackupSettings();
   if (!exists || !backupSettings) {
@@ -270,6 +299,17 @@ export const generateQueuedChanges = (): QueuedChanges => {
   const speciesDataPath = path.join(backupFolder, 'species-data-full.json');
   const baselinePath = path.join(backupFolder, 'baseline-species.json');
   const taxonChangesPath = path.join(backupFolder, 'taxon-changes-data.json');
+
+  const signature = [
+    getHeadCommitHash(backupFolder),
+    getMtimeMs(speciesDataPath),
+    getMtimeMs(baselinePath),
+    getMtimeMs(taxonChangesPath),
+  ].join('|');
+
+  if (signature === cachedSignature && cachedResult) {
+    return cachedResult;
+  }
 
   const currentSpeciesRaw = fs.existsSync(speciesDataPath)
     ? JSON.parse(fs.readFileSync(speciesDataPath, 'utf-8'))
@@ -376,7 +416,7 @@ export const generateQueuedChanges = (): QueuedChanges => {
 
   const changedFiles = getChangedFiles(backupFolder);
 
-  return {
+  const resultData: QueuedChanges = {
     generatedAt: new Date().toISOString(),
     hasPendingChanges: changedFiles.length > 0,
     changedFiles,
@@ -388,4 +428,8 @@ export const generateQueuedChanges = (): QueuedChanges => {
     addedBaselineSpecies,
     removedBaselineSpecies,
   };
+
+  cachedSignature = signature;
+  cachedResult = resultData;
+  return resultData;
 };

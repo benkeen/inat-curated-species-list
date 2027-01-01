@@ -35,8 +35,11 @@ th {
 }
 
 /* excludes MUI Chip components rendered as <a> (e.g. clickable "reason" pills), which set
-   their own text color based on the `color` prop and shouldn't be forced blue like normal links */
-a:link:not(.MuiChip-root),
-a:visited:not(.MuiChip-root) {
+   their own text color based on the `color` prop and shouldn't be forced blue like normal links.
+   `:where()` keeps the exclusion from adding specificity, so this doesn't also start beating
+   other MUI components (e.g. the header's "Checklist" nav button) that rely on this rule losing
+   to their own un-important styles. */
+a:link:where(:not(.MuiChip-root)),
+a:visited:where(:not(.MuiChip-root)) {
   color: #0360b8;
 }
