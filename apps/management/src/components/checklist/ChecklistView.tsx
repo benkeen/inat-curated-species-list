@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import { Link as RouterLink } from 'react-router-dom';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { CuratedSpeciesTable } from '@ecophilia/inat-curated-species-list-ui';
 import { Spinner } from '../loading/spinner';
 import { Styles } from './Styles';
@@ -10,6 +10,7 @@ import { useChecklistData } from './hooks/useChecklistData';
 import { useQueuedChanges } from './hooks/useQueuedChanges';
 
 export const ChecklistView = () => {
+  const navigate = useNavigate();
   const {
     isLoading,
     error,
@@ -50,7 +51,13 @@ export const ChecklistView = () => {
       <h2 style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         Curated Checklist
         {queuedChanges?.hasPendingChanges && (
-          <Button component={RouterLink} to="/management/checklist" variant="outlined" size="small" color="warning">
+          <Button
+            onClick={() => navigate('/management/checklist')}
+            variant="outlined"
+            size="small"
+            color="warning"
+            sx={{ ml: '10px', fontSize: '0.7rem', py: 0.25, px: 1 }}
+          >
             Has Pending Changes
           </Button>
         )}
@@ -71,4 +78,3 @@ export const ChecklistView = () => {
     </Box>
   );
 };
-
